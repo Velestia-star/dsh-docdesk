@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
 这份说明书随插件更新。只记常用操作，细节靠右键菜单探索。
 
 ## 文件类型
-- 文档：Markdown、纯文本、代码与配置文件。
+- 文档：Markdown、纯文本、代码与配置文件。点文档路径栏的「编辑」可以修改正文并保存覆盖原文件（先备份，2 MB 以内，UTF-8）；Markdown 编辑器带「预览」开关，Tab 插入两个空格。
 - 网页：HTML 在沙箱里打开，同目录的样式、脚本和图片会一起加载；fetch/XHR 请求和表单提交被禁止。
 - 图片：JPG、PNG、GIF、WebP、SVG 等；Shift+滚轮缩放，点图片进入全屏（沉浸模式铺满屏幕，普通模式铺满面板），再点或按 Esc 退出。点图片页的「编辑」可以左转/右转 90°、水平/垂直翻转、拖动裁剪（显示像素尺寸）、撤销/重置；保存前会确认，保存会覆盖原图并自动备份。JPG/PNG/WebP 可编辑，其他图片格式和工作区外文件只读。
 - 其他：PDF 用浏览器阅读器打开，音频和视频可以直接播放。
@@ -188,6 +188,21 @@ window.__ModuleLoader__.load({
       'doc.editUnsupported': '该图片格式暂不支持编辑（支持 JPG / PNG / WebP）',
       'doc.editTooLarge': '图片尺寸过大（超过 5000 万像素或单边 16384 px），无法在浏览器内编辑',
       'doc.editLoadFailed': '无法打开编辑器：{reason}',
+      'doc.editText': '编辑文档',
+      'doc.editTextTooLarge': '文件较大（超过 2 MB），无法编辑',
+      'doc.editTextEncoding': '文件可能不是 UTF-8 编码，无法安全编辑',
+      'textEdit.titleMarkdown': '编辑 Markdown',
+      'textEdit.titleText': '编辑文本',
+      'textEdit.edit': '编辑',
+      'textEdit.preview': '预览',
+      'textEdit.previewEmpty': '没有可预览的内容',
+      'textEdit.textarea': '文档内容',
+      'textEdit.placeholder': '在这里输入内容…',
+      'textEdit.hint': '修改后点顶部「保存」；保存会覆盖原文件并自动备份。',
+      'textEdit.unsavedHint': '有未保存的修改；点「保存」覆盖原文件并自动备份。',
+      'textEdit.stats': '{lines} 行 · {chars} 字符',
+      'textEdit.tooLarge': '文本太大（超过 2 MB），无法保存',
+      'textEdit.invalid': '文本数据无效（需要 UTF-8 文本），未保存',
       'edit.title': '编辑图片',
       'edit.undo': '撤销',
       'edit.reset': '重置',
@@ -206,7 +221,7 @@ window.__ModuleLoader__.load({
       'edit.save': '保存',
       'edit.cancel': '取消',
       'edit.saved': '已保存',
-      'edit.savedBackup': '已保存 · 原图已备份到系统临时目录',
+      'edit.savedBackup': '已保存 · 原文件已备份到系统临时目录',
       'edit.encodeFailed': '图片编码失败',
       'edit.tooLarge': '图片太大（超过 40 MB），无法保存',
       'edit.changed': '文件在磁盘上已被修改；请关闭编辑器，重新读取图片后再编辑',
@@ -216,10 +231,10 @@ window.__ModuleLoader__.load({
       'edit.backupFailed': '无法备份原图，已取消写入',
       'edit.savingFailed': '保存失败：{reason}',
       'edit.saveConfirmTitle': '保存修改？',
-      'edit.saveConfirmText': '将覆盖原文件「{name}」。原图会先备份到系统临时目录。',
+      'edit.saveConfirmText': '将覆盖原文件「{name}」。覆盖前会先备份到系统临时目录。',
       'edit.confirmSave': '覆盖保存',
       'edit.discardTitle': '放弃未保存的修改？',
-      'edit.discardText': '关闭编辑器后，本次的旋转、翻转和裁剪不会保留。',
+      'edit.discardText': '关闭编辑器后，本次未保存的修改不会保留。',
       'edit.discard': '放弃修改',
       'edit.keepEditing': '继续编辑',
       'edit.missing': '原文件已不存在或被移动；请关闭编辑器并重新读取这个条目',
@@ -392,6 +407,21 @@ window.__ModuleLoader__.load({
       'doc.editUnsupported': 'This image format cannot be edited (JPG / PNG / WebP only)',
       'doc.editTooLarge': 'This image is too large to edit in the browser (over 50 megapixels or a side over 16384 px)',
       'doc.editLoadFailed': 'Could not open the editor: {reason}',
+      'doc.editText': 'Edit document',
+      'doc.editTextTooLarge': 'This file is larger than 2 MB and cannot be edited',
+      'doc.editTextEncoding': 'This file may not be UTF-8 and cannot be edited safely',
+      'textEdit.titleMarkdown': 'Edit Markdown',
+      'textEdit.titleText': 'Edit text',
+      'textEdit.edit': 'Edit',
+      'textEdit.preview': 'Preview',
+      'textEdit.previewEmpty': 'Nothing to preview',
+      'textEdit.textarea': 'Document text',
+      'textEdit.placeholder': 'Type here…',
+      'textEdit.hint': 'Edit, then Save at the top; saving overwrites the original and keeps a backup.',
+      'textEdit.unsavedHint': 'Unsaved changes — Save overwrites the original and keeps a backup.',
+      'textEdit.stats': '{lines} lines · {chars} chars',
+      'textEdit.tooLarge': 'The text is too large to save (over 2 MB)',
+      'textEdit.invalid': 'The text is invalid (UTF-8 text required) and was not saved',
       'edit.title': 'Edit image',
       'edit.undo': 'Undo',
       'edit.reset': 'Reset',
@@ -423,7 +453,7 @@ window.__ModuleLoader__.load({
       'edit.saveConfirmText': 'This will overwrite “{name}”. A backup of the original is kept in the system temp folder.',
       'edit.confirmSave': 'Overwrite and save',
       'edit.discardTitle': 'Discard unsaved changes?',
-      'edit.discardText': 'Closing the editor drops the rotations, flips and crops from this session.',
+      'edit.discardText': 'Closing the editor drops the unsaved changes from this session.',
       'edit.discard': 'Discard changes',
       'edit.keepEditing': 'Keep editing',
       'edit.missing': 'The original file is missing or was moved; close the editor and reload this entry',
@@ -838,6 +868,71 @@ window.__ModuleLoader__.load({
       return { width: canvas.width, height: canvas.height }
     }
 
+
+    /* -------------------------------------------------------- text editing */
+
+    const MAX_TEXT_EDIT_BYTES = 2 * 1024 * 1024
+    const EMPTY_TEXT_EDIT = {
+      open: false,
+      value: '',
+      original: '',
+      eol: '\n',
+      bom: false,
+      preview: false,
+      saving: false,
+      confirm: null,
+      saveError: '',
+    }
+
+    /** Prepare editor text: strip UTF-8 BOM from view, remember BOM and EOL style. */
+    function textEditDraft(content) {
+      const source = typeof content === 'string' ? content : ''
+      const bom = source.charCodeAt(0) === 0xfeff
+      const raw = bom ? source.slice(1) : source
+      const hasCrlf = raw.includes('\r\n')
+      const hasBareLf = /(^|[^\r])\n/.test(raw)
+      const eol = hasCrlf && !hasBareLf ? '\r\n' : '\n'
+      const value = raw.replace(/\r\n?/g, '\n')
+      return { value, eol, bom }
+    }
+
+    /** Rebuild the exact text to write: original BOM and EOL style are restored. */
+    function textEditSerialize(value, eol, bom) {
+      const normalized = String(value ?? '').replace(/\r\n?/g, '\n')
+      return (bom ? '\uFEFF' : '') + normalized.replace(/\n/g, eol === '\r\n' ? '\r\n' : '\n')
+    }
+
+    /** FileReader base64 with a timeout; resolves to the payload after the comma. */
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        let settled = false
+        let timer = 0
+        const finish = (error, value) => {
+          if (settled) return
+          settled = true
+          window.clearTimeout(timer)
+          if (error) reject(error)
+          else resolve(value)
+        }
+        timer = window.setTimeout(() => {
+          try {
+            reader.abort()
+          } catch {
+            /* ignore */
+          }
+          finish(new Error('timeout'))
+        }, 30000)
+        reader.onload = () => {
+          const text = String(reader.result || '')
+          const marker = text.indexOf(',')
+          finish(null, marker >= 0 ? text.slice(marker + 1) : '')
+        }
+        reader.onerror = () => finish(reader.error || new Error('encode-failed'))
+        reader.onabort = () => finish(new Error('timeout'))
+        reader.readAsDataURL(blob)
+      })
+    }
 
     function emptyLibrary() {
       return { version: 2, folders: {}, items: {}, openTabs: [], activeTab: 'home' }
@@ -2552,7 +2647,7 @@ body.dsd-immersive { overflow:hidden !important; }
 .dsd-image-full-img { display:block; max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; cursor:zoom-out; flex:none; }
 .dsd-image-full-img:focus-visible { outline:2px solid var(--dsw-alias-state-business-primary,#2f6fed); outline-offset:2px; }
 .dsd-image-full-hint { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); max-width:calc(100% - 180px); padding:4px 11px; border-radius:999px; border:1px solid var(--dsw-alias-border-l1,#e4e4ea); background:var(--dsw-alias-bg-layer-2,#fff); color:var(--dsw-alias-label-secondary,#6b6b76); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
-.dsd-image-editor { position:absolute; inset:0; z-index:82; display:flex; flex-direction:column; background:color-mix(in srgb, var(--dsw-alias-bg-base,#fff) 97%, transparent); outline:none; }
+.dsd-image-editor { position:absolute; inset:0; z-index:82; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#fff); outline:none; }
 .dsd-image-editor:focus { outline:none; }
 .dsd-image-edit-head { flex:none; display:flex; align-items:center; gap:8px; padding:7px 12px; border-bottom:1px solid var(--dsw-alias-border-l1,#e4e4ea); min-height:44px; box-sizing:border-box; }
 .dsd-image-edit-head > svg { flex:none; color:var(--dsw-alias-label-secondary,#6b6b76); }
@@ -2572,6 +2667,22 @@ body.dsd-immersive { overflow:hidden !important; }
 .dsd-image-edit-foot { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; padding:9px 12px; border-top:1px solid var(--dsw-alias-border-l1,#e4e4ea); }
 .dsd-image-edit-hint { flex:1 1 180px; min-width:0; font-size:11px; line-height:1.45; color:var(--dsw-alias-label-secondary,#6b6b76); }
 .dsd-image-edit-error { flex:1 1 100%; font-size:11.5px; color:var(--dsw-alias-state-error-primary,#c62f45); overflow-wrap:anywhere; }
+.dsd-text-editor { position:absolute; inset:0; z-index:82; display:flex; flex-direction:column; background:var(--dsw-alias-bg-base,#fff); outline:none; }
+.dsd-text-editor:focus { outline:none; }
+.dsd-text-edit-head { flex:none; display:flex; align-items:center; gap:8px; padding:7px 12px; border-bottom:1px solid var(--dsw-alias-border-l1,#e4e4ea); min-height:44px; box-sizing:border-box; }
+.dsd-text-edit-head > svg { flex:none; color:var(--dsw-alias-label-secondary,#6b6b76); }
+.dsd-text-edit-title { flex:none; font-size:12.5px; }
+.dsd-text-edit-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; color:var(--dsw-alias-label-secondary,#6b6b76); }
+.dsd-text-edit-tools { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:5px 12px; border-bottom:1px solid var(--dsw-alias-border-l1,#e4e4ea); }
+.dsd-text-edit-tools .dsd-btn { height:28px; min-height:28px; padding:0 9px; font-size:11.5px; gap:5px; }
+.dsd-text-edit-body { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.dsd-text-edit-textarea { flex:1; width:100%; min-height:0; box-sizing:border-box; resize:none; border:none; outline:none; padding:14px 16px; background:transparent; color:var(--dsw-alias-label-primary,#1b1b1f); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; line-height:1.65; tab-size:2; white-space:pre; overflow:auto; caret-color:var(--dsw-alias-label-primary,#1b1b1f); }
+.dsd-text-edit-textarea::placeholder { color:var(--dsw-alias-label-secondary,#6b6b76); }
+.dsd-text-edit-preview { flex:1; min-height:0; overflow:auto; padding:16px 22px 40px; }
+.dsd-text-edit-foot { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; padding:9px 12px; border-top:1px solid var(--dsw-alias-border-l1,#e4e4ea); }
+.dsd-text-edit-hint { flex:1 1 180px; min-width:0; font-size:11px; line-height:1.45; color:var(--dsw-alias-label-secondary,#6b6b76); }
+.dsd-text-edit-stats { flex:none; font-size:10.5px; color:var(--dsw-alias-label-secondary,#6b6b76); font-variant-numeric:tabular-nums; }
+.dsd-text-edit-error { flex:1 1 100%; font-size:11.5px; color:var(--dsw-alias-state-error-primary,#c62f45); overflow-wrap:anywhere; }
 .dsd-media-badge { display:flex; align-items:center; justify-content:center; width:76px; height:76px; border-radius:20px; border:1px solid var(--dsw-alias-border-l1,#e4e4ea); background:color-mix(in srgb, var(--dsw-alias-state-business-primary,#2f6fed) 10%, var(--dsw-alias-bg-layer-1,#f6f6f8)); color:var(--dsw-alias-state-business-primary,#2f6fed); }
 .dsd-media-title { font-size:13px; font-weight:600; text-align:center; word-break:break-all; }
 .dsd-media-note { max-width:620px; color:var(--dsw-alias-label-secondary,#6b6b76); font-size:11px; line-height:1.6; text-align:center; }
@@ -2856,6 +2967,7 @@ body.dsd-immersive { overflow:hidden !important; }
       const [imageFit, setImageFit] = useState({ width: 0, height: 0, availableWidth: 0, availableHeight: 0 })
       const [imageFull, setImageFull] = useState(false)
       const [imageEdit, setImageEdit] = useState(EMPTY_IMAGE_EDIT)
+      const [textEdit, setTextEdit] = useState(EMPTY_TEXT_EDIT)
       const [editViewport, setEditViewport] = useState({ width: 960, height: 520 })
       const [mediaError, setMediaError] = useState(false)
       const [search, setSearch] = useState('')
@@ -2901,6 +3013,8 @@ body.dsd-immersive { overflow:hidden !important; }
       const editDragRef = useRef(null)
       const editSavingRef = useRef(false)
       const editDialogRef = useRef(null)
+      const textEditAreaRef = useRef(null)
+      const textSavingRef = useRef(false)
       const normalColumnsRef = useRef(0)
       const gridMetricsRef = useRef(null)
       const skipGridLayoutRef = useRef(false)
@@ -3615,10 +3729,18 @@ body.dsd-immersive { overflow:hidden !important; }
         setImageEdit(EMPTY_IMAGE_EDIT)
       }, [activePath, docReload])
 
-      /* The editor is a modal over the panel: make every sibling inert so Tab,
+      useEffect(() => {
+        textSavingRef.current = false
+        setTextEdit(EMPTY_TEXT_EDIT)
+      }, [activePath, docReload])
+
+      const imageEditDirty = imageEdit.open && imageEdit.ops.length > 0
+      const textEditDirty = textEdit.open && textEdit.value !== textEdit.original
+
+      /* Each editor is a modal over the panel: make every sibling inert so Tab,
        * Enter and clicks cannot reach the page underneath while it is open. */
       useEffect(() => {
-        if (!imageEdit.open) return undefined
+        if (!imageEdit.open && !textEdit.open) return undefined
         const dialog = editDialogRef.current
         const panel = panelRef.current
         if (!dialog || !panel) return undefined
@@ -3632,30 +3754,42 @@ body.dsd-immersive { overflow:hidden !important; }
         return () => {
           for (const child of blocked) child.removeAttribute('inert')
         }
-      }, [imageEdit.open, imageEdit.phase])
+      }, [imageEdit.open, imageEdit.phase, textEdit.open])
 
       useEffect(() => {
-        if (!imageEdit.open) return undefined
-        const dialog = editDialogRef.current
-        if (!dialog) return undefined
-        const focusTarget = imageEdit.confirm ? dialog.querySelector('.dsd-modal button') : dialog
-        try {
-          focusTarget?.focus?.({ preventScroll: true })
-        } catch {
-          /* focus is best effort */
+        if (imageEdit.open) {
+          const dialog = editDialogRef.current
+          if (!dialog) return undefined
+          const focusTarget = imageEdit.confirm ? dialog.querySelector('.dsd-modal button') : dialog
+          try {
+            focusTarget?.focus?.({ preventScroll: true })
+          } catch {
+            /* focus is best effort */
+          }
+          return undefined
+        }
+        if (textEdit.open) {
+          const dialog = editDialogRef.current
+          if (!dialog) return undefined
+          const focusTarget = textEdit.confirm ? dialog.querySelector('.dsd-modal button') : textEdit.preview ? dialog : textEditAreaRef.current || dialog
+          try {
+            focusTarget?.focus?.({ preventScroll: true })
+          } catch {
+            /* focus is best effort */
+          }
         }
         return undefined
-      }, [imageEdit.open, imageEdit.confirm])
+      }, [imageEdit.open, imageEdit.confirm, textEdit.open, textEdit.confirm, textEdit.preview])
 
       useEffect(() => {
-        if (!imageEdit.open || imageEdit.ops.length === 0) return undefined
+        if (!imageEditDirty && !textEditDirty) return undefined
         const onBeforeUnload = (event) => {
           event.preventDefault()
           event.returnValue = ''
         }
         window.addEventListener('beforeunload', onBeforeUnload)
         return () => window.removeEventListener('beforeunload', onBeforeUnload)
-      }, [imageEdit.open, imageEdit.ops.length])
+      }, [imageEditDirty, textEditDirty])
 
       useLayoutEffect(() => {
         if (!imageEdit.open || imageEdit.phase !== 'ready') return undefined
@@ -3696,7 +3830,7 @@ body.dsd-immersive { overflow:hidden !important; }
       }, [imageEdit.open, imageEdit.phase, imageEdit.ops])
 
       const openImageEditor = useCallback(() => {
-        if (imageEdit.open) return
+        if (imageEdit.open || textEdit.open) return
         if (!activePath || !docReady || activeKind !== 'image') return
         if (doc.external) {
           showToast(t('doc.editExternal'))
@@ -3720,10 +3854,12 @@ body.dsd-immersive { overflow:hidden !important; }
         }
         editSourceRef.current = source
         editDragRef.current = null
+        textSavingRef.current = false
         setImageFull(false)
         setDocMenu(null)
+        setTextEdit(EMPTY_TEXT_EDIT)
         setImageEdit({ ...EMPTY_IMAGE_EDIT, open: true, phase: 'ready', naturalWidth: width, naturalHeight: height })
-      }, [activePath, activeKind, docReady, doc.external, showToast, t, imageEdit.open])
+      }, [activePath, activeKind, docReady, doc.external, showToast, t, imageEdit.open, textEdit.open])
 
       const requestCloseImageEditor = useCallback(() => {
         editDragRef.current = null
@@ -3933,6 +4069,139 @@ body.dsd-immersive { overflow:hidden !important; }
         editSavingRef.current = false
         setImageEdit(EMPTY_IMAGE_EDIT)
       }, [])
+
+      /* ---------------------------------------------------------- text editor */
+
+      const openTextEditor = useCallback(() => {
+        if (imageEdit.open || textEdit.open) return
+        if (!activePath || !docReady || (activeKind !== 'markdown' && activeKind !== 'text')) return
+        if (activePath === GUIDE_PATH) return
+        if (doc.external) {
+          showToast(t('doc.editExternal'))
+          return
+        }
+        if (doc.truncated || (Number.isFinite(doc.size) && doc.size > MAX_TEXT_EDIT_BYTES)) {
+          showToast(t('doc.editTextTooLarge'))
+          return
+        }
+        if (typeof doc.content !== 'string' || doc.content.includes('\uFFFD') || doc.content.includes('\u0000')) {
+          showToast(t('doc.editTextEncoding'))
+          return
+        }
+        const draft = textEditDraft(doc.content)
+        textSavingRef.current = false
+        setImageFull(false)
+        setDocMenu(null)
+        setImageEdit(EMPTY_IMAGE_EDIT)
+        setTextEdit({ ...EMPTY_TEXT_EDIT, open: true, value: draft.value, original: draft.value, eol: draft.eol, bom: draft.bom })
+      }, [imageEdit.open, textEdit.open, activePath, activeKind, docReady, doc.external, doc.content, doc.truncated, doc.size, showToast, t])
+
+      const requestCloseTextEditor = useCallback(() => {
+        setTextEdit((previous) => {
+          if (!previous.open || previous.saving) return previous
+          if (previous.confirm) return { ...previous, confirm: null }
+          if (previous.value !== previous.original) return { ...previous, confirm: 'close' }
+          return EMPTY_TEXT_EDIT
+        })
+      }, [])
+
+      const discardTextEdit = useCallback(() => {
+        textSavingRef.current = false
+        setTextEdit(EMPTY_TEXT_EDIT)
+      }, [])
+
+      const resetTextEdit = useCallback(() => {
+        setTextEdit((previous) => (previous.open && !previous.saving ? { ...previous, value: previous.original, saveError: '' } : previous))
+      }, [])
+
+      const setTextPreview = useCallback((preview) => {
+        setTextEdit((previous) =>
+          previous.open && !previous.saving && previous.preview !== preview ? { ...previous, preview, saveError: '' } : previous,
+        )
+      }, [])
+
+      const onTextEditChange = (event) => {
+        const value = event.currentTarget.value
+        setTextEdit((previous) => (previous.open ? { ...previous, value, saveError: '' } : previous))
+      }
+
+      const onTextEditAreaKeyDown = (event) => {
+        if (event.key !== 'Tab' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return
+        if (textEdit.saving) return
+        event.preventDefault()
+        event.stopPropagation()
+        const element = event.currentTarget
+        const start = typeof element.selectionStart === 'number' ? element.selectionStart : textEdit.value.length
+        const end = typeof element.selectionEnd === 'number' ? element.selectionEnd : start
+        const next = textEdit.value.slice(0, start) + '  ' + textEdit.value.slice(end)
+        setTextEdit((previous) => (previous.open ? { ...previous, value: next, saveError: '' } : previous))
+        window.requestAnimationFrame(() => {
+          try {
+            element.selectionStart = start + 2
+            element.selectionEnd = start + 2
+          } catch {
+            /* selection is best effort */
+          }
+        })
+      }
+
+      const requestSaveTextEdit = useCallback(() => {
+        setTextEdit((previous) =>
+          previous.open && previous.value !== previous.original && !previous.saving ? { ...previous, confirm: 'save', saveError: '' } : previous,
+        )
+      }, [])
+
+      const saveTextEdit = useCallback(async () => {
+        if (!activePath || !textEdit.open || textEdit.saving || textSavingRef.current) return
+        if (textEdit.value === textEdit.original) return
+        textSavingRef.current = true
+        setTextEdit((previous) => ({ ...previous, saving: true, confirm: null, saveError: '' }))
+        const controller = new AbortController()
+        const timeoutId = window.setTimeout(() => controller.abort(), 30000)
+        try {
+          const text = textEditSerialize(textEdit.value, textEdit.eol, textEdit.bom)
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+          if (blob.size > MAX_TEXT_EDIT_BYTES) throw new Error(t('textEdit.tooLarge'))
+          const data = await blobToBase64(blob)
+          const response = await fetch(API_WRITE, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ path: activePath, data, expectedMtime: doc.mtime }),
+            signal: controller.signal,
+          })
+          const body = await response.json().catch(() => null)
+          if (!response.ok) {
+            const code = body && body.error
+            if (code === 'not-found') throw new Error(t('edit.missing'))
+            if (response.status === 404 || response.status === 405) throw new Error(t('error.hostStale'))
+            if (code === 'changed-on-disk') throw new Error(t('edit.changed'))
+            if (code === 'too-large') throw new Error(t('textEdit.tooLarge'))
+            if (code === 'invalid-text' || code === 'invalid-text-data' || code === 'unsupported-edit' || code === 'unsupported-media-type') {
+              throw new Error(t('textEdit.invalid'))
+            }
+            if (code === 'outside-workspace' || code === 'hidden-path') throw new Error(t('edit.notEditable'))
+            if (code === 'write-failed') throw new Error(t('edit.writeFailed'))
+            if (code === 'backup-failed') throw new Error(t('edit.backupFailed'))
+            throw new Error(code || `HTTP ${response.status}`)
+          }
+          textSavingRef.current = false
+          setTextEdit(EMPTY_TEXT_EDIT)
+          reloadDoc()
+          showToast(body && body.backupPath ? t('edit.savedBackup') : t('edit.saved'))
+        } catch (error) {
+          textSavingRef.current = false
+          const message =
+            error && (error.name === 'AbortError' || error.message === 'timeout')
+              ? t('edit.timeout')
+              : error && error.message
+                ? error.message
+                : String(error)
+          setTextEdit((previous) => (previous.open ? { ...previous, saving: false, saveError: message } : previous))
+        } finally {
+          window.clearTimeout(timeoutId)
+        }
+      }, [activePath, textEdit.open, textEdit.saving, textEdit.value, textEdit.original, textEdit.eol, textEdit.bom, doc.mtime, reloadDoc, showToast, t])
 
       useEffect(() => {
         if (bookmarkable) return
@@ -4708,6 +4977,53 @@ body.dsd-immersive { overflow:hidden !important; }
           const editing = Boolean(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable))
           const panel = panelRef.current
           const panelVisible = Boolean(panel && panel.isConnected && panel.getClientRects().length > 0)
+          if (textEdit.open) {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              if (textEdit.confirm) {
+                setTextEdit((previous) => ({ ...previous, confirm: null }))
+                return
+              }
+              if (textEdit.saving) return
+              requestCloseTextEditor()
+              return
+            }
+            if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === 's' || event.key === 'S')) {
+              event.preventDefault()
+              if (!textEdit.saving) requestSaveTextEdit()
+              return
+            }
+            if (event.key === 'Tab') {
+              const dialog = editDialogRef.current
+              const scope = textEdit.confirm && dialog ? dialog.querySelector('.dsd-modal') : dialog
+              if (scope) {
+                const focusables = [...scope.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')].filter((node) => node.getClientRects().length > 0)
+                if (focusables.length === 0) {
+                  event.preventDefault()
+                  try {
+                    scope.focus?.({ preventScroll: true })
+                  } catch {
+                    /* ignore */
+                  }
+                  return
+                }
+                const first = focusables[0]
+                const last = focusables[focusables.length - 1]
+                const active = document.activeElement
+                if (event.shiftKey) {
+                  if (active === first || !scope.contains(active)) {
+                    event.preventDefault()
+                    last.focus()
+                  }
+                } else if (active === last || !scope.contains(active)) {
+                  event.preventDefault()
+                  first.focus()
+                }
+              }
+              return
+            }
+            return
+          }
           if (imageEdit.open) {
             if (event.key === 'Escape') {
               event.preventDefault()
@@ -4814,7 +5130,7 @@ body.dsd-immersive { overflow:hidden !important; }
         }
         document.addEventListener('keydown', onKey)
         return () => document.removeEventListener('keydown', onKey)
-      }, [menu, renaming, confirmState, picker.open, previewFile, selected, library.activeTab, deleteSelection, closePicker, immersive, toggleImmersive, exitImmersive, bookmarksOpen, docMenu, activePath, activeKind, docReady, imageFull, imageEdit.open, imageEdit.confirm, imageEdit.saving, imageEdit.cropMode, requestCloseImageEditor, undoImageEdit, addBookmark])
+      }, [menu, renaming, confirmState, picker.open, previewFile, selected, library.activeTab, deleteSelection, closePicker, immersive, toggleImmersive, exitImmersive, bookmarksOpen, docMenu, activePath, activeKind, docReady, imageFull, imageEdit.open, imageEdit.confirm, imageEdit.saving, imageEdit.cropMode, textEdit.open, textEdit.confirm, textEdit.saving, requestCloseImageEditor, undoImageEdit, requestCloseTextEditor, requestSaveTextEdit, addBookmark])
 
       const chain = useMemo(() => folderChain(library.folders, currentFolder), [library.folders, currentFolder])
       const pathSegments = useMemo(() => {
@@ -5854,6 +6170,199 @@ body.dsd-immersive { overflow:hidden !important; }
         )
       }
 
+      const renderTextEditor = () => {
+        if (!textEdit.open || !activePath) return null
+        const name = (docReady && doc.name) || basename(activePath)
+        const isMarkdown = (activeKind || fileKind(activePath)) === 'markdown'
+        const dirty = textEdit.value !== textEdit.original
+        const busy = textEdit.saving
+        const lineCount = textEdit.value === '' ? 0 : textEdit.value.split('\n').length
+        const charCount = textEdit.value.length
+        const encodingLabel = ['UTF-8', textEdit.bom ? 'BOM' : '', textEdit.eol === '\r\n' ? 'CRLF' : 'LF'].filter(Boolean).join(' · ')
+        const separatorIndex = Math.max(activePath.lastIndexOf('\\'), activePath.lastIndexOf('/'))
+        const docDir = separatorIndex > 0 ? activePath.slice(0, separatorIndex) : ''
+        const editorTitle = isMarkdown ? t('textEdit.titleMarkdown') : t('textEdit.titleText')
+        return h(
+          'div',
+          {
+            className: 'dsd-text-editor',
+            ref: editDialogRef,
+            tabIndex: -1,
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-label': editorTitle,
+          },
+          h(
+            'div',
+            { className: 'dsd-text-edit-head' },
+            icon('edit', 14),
+            h('strong', { className: 'dsd-text-edit-title' }, editorTitle),
+            h('span', { className: 'dsd-text-edit-name', title: activePath }, name),
+            h(
+              'button',
+              { className: 'dsd-btn', type: 'button', onClick: requestCloseTextEditor, disabled: busy },
+              h('span', null, t('edit.cancel')),
+            ),
+            h(
+              'button',
+              {
+                className: 'dsd-btn',
+                type: 'button',
+                'data-primary': true,
+                disabled: !dirty || busy || Boolean(textEdit.confirm),
+                onClick: requestSaveTextEdit,
+              },
+              h('span', null, busy ? t('edit.saving') : t('edit.save')),
+            ),
+            h(
+              'button',
+              {
+                className: 'dsd-btn',
+                type: 'button',
+                'data-quiet': true,
+                onClick: requestCloseTextEditor,
+                disabled: busy,
+                title: t('action.close'),
+                'aria-label': t('action.close'),
+              },
+              icon('close', 14),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'dsd-text-edit-tools' },
+            isMarkdown
+              ? h(
+                  React.Fragment,
+                  null,
+                  h(
+                    'button',
+                    {
+                      className: 'dsd-btn',
+                      type: 'button',
+                      'data-quiet': true,
+                      'data-active': !textEdit.preview ? 'true' : 'false',
+                      'aria-pressed': !textEdit.preview ? 'true' : 'false',
+                      disabled: busy,
+                      onClick: () => setTextPreview(false),
+                    },
+                    icon('edit', 13),
+                    h('span', null, t('textEdit.edit')),
+                  ),
+                  h(
+                    'button',
+                    {
+                      className: 'dsd-btn',
+                      type: 'button',
+                      'data-quiet': true,
+                      'data-active': textEdit.preview ? 'true' : 'false',
+                      'aria-pressed': textEdit.preview ? 'true' : 'false',
+                      disabled: busy,
+                      onClick: () => setTextPreview(true),
+                    },
+                    icon('eye', 13),
+                    h('span', null, t('textEdit.preview')),
+                  ),
+                  h('span', { className: 'dsd-image-edit-sep' }),
+                )
+              : null,
+            h(
+              'button',
+              {
+                className: 'dsd-btn',
+                type: 'button',
+                'data-quiet': true,
+                onClick: resetTextEdit,
+                disabled: !dirty || busy,
+                title: t('edit.reset'),
+              },
+              icon('refresh', 13),
+              h('span', null, t('edit.reset')),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'dsd-text-edit-body' },
+            textEdit.preview && isMarkdown
+              ? h(
+                  'div',
+                  { className: 'dsd-text-edit-preview dsd-doc-body' },
+                  textEdit.value.trim() === ''
+                    ? h('div', { className: 'dsd-doc-empty' }, t('textEdit.previewEmpty'))
+                    : renderMarkdown(textEdit.value, 'textEdit', docDir),
+                )
+              : h('textarea', {
+                  className: 'dsd-text-edit-textarea',
+                  ref: textEditAreaRef,
+                  value: textEdit.value,
+                  spellCheck: false,
+                  wrap: 'off',
+                  readOnly: busy,
+                  placeholder: t('textEdit.placeholder'),
+                  'aria-label': t('textEdit.textarea'),
+                  onChange: onTextEditChange,
+                  onKeyDown: onTextEditAreaKeyDown,
+                }),
+          ),
+          h(
+            'div',
+            { className: 'dsd-text-edit-foot' },
+            textEdit.saveError ? h('div', { className: 'dsd-text-edit-error' }, t('edit.savingFailed', { reason: textEdit.saveError })) : null,
+            h('div', { className: 'dsd-text-edit-hint' }, dirty ? t('textEdit.unsavedHint') : t('textEdit.hint')),
+            h('span', { className: 'dsd-text-edit-stats' }, `${encodingLabel} · ${t('textEdit.stats', { lines: lineCount, chars: charCount })}`),
+          ),
+          textEdit.confirm
+            ? h(
+                'div',
+                {
+                  className: 'dsd-modal',
+                  onPointerDown: (event) => {
+                    if (event.target === event.currentTarget) setTextEdit((previous) => ({ ...previous, confirm: null }))
+                  },
+                },
+                h(
+                  'div',
+                  { className: 'dsd-modal-card' },
+                  h(
+                    'h3',
+                    { className: 'dsd-modal-title' },
+                    textEdit.confirm === 'close' ? t('edit.discardTitle') : t('edit.saveConfirmTitle'),
+                  ),
+                  h(
+                    'p',
+                    { className: 'dsd-modal-text' },
+                    textEdit.confirm === 'close' ? t('edit.discardText') : t('edit.saveConfirmText', { name }),
+                  ),
+                  h(
+                    'div',
+                    { className: 'dsd-modal-actions' },
+                    h(
+                      'button',
+                      {
+                        className: 'dsd-btn',
+                        type: 'button',
+                        onClick: () => setTextEdit((previous) => ({ ...previous, confirm: null })),
+                      },
+                      h('span', null, textEdit.confirm === 'close' ? t('edit.keepEditing') : t('edit.cancel')),
+                    ),
+                    textEdit.confirm === 'close'
+                      ? h(
+                          'button',
+                          { className: 'dsd-btn', type: 'button', 'data-danger': true, onClick: discardTextEdit },
+                          h('span', null, t('edit.discard')),
+                        )
+                      : h(
+                          'button',
+                          { className: 'dsd-btn', type: 'button', 'data-primary': true, onClick: saveTextEdit, disabled: busy },
+                          h('span', null, busy ? t('edit.saving') : t('edit.confirmSave')),
+                        ),
+                  ),
+                ),
+              )
+            : null,
+        )
+      }
+
       const renderDoc = () => {
         if (!activeItem) return null
         const kind = activeKind || 'markdown'
@@ -6111,6 +6620,23 @@ body.dsd-immersive { overflow:hidden !important; }
             ),
           )
         }
+        const textKind = kind === 'markdown' || kind === 'text'
+        const textExternal = docReady && doc.external
+        const textEncodingOk =
+          !docReady || (typeof doc.content === 'string' && !doc.content.includes('\uFFFD') && !doc.content.includes('\u0000'))
+        const textTooLarge = docReady && (Boolean(doc.truncated) || (Number.isFinite(doc.size) && doc.size > MAX_TEXT_EDIT_BYTES))
+        const textEditable = docReady && textKind && activePath !== GUIDE_PATH && !textExternal && !textTooLarge && textEncodingOk
+        const textEditButtonTitle = !docReady
+          ? t('doc.editText')
+          : activePath === GUIDE_PATH
+            ? t('doc.editText')
+            : textExternal
+              ? t('doc.editExternal')
+              : textTooLarge
+                ? t('doc.editTextTooLarge')
+                : !textEncodingOk
+                  ? t('doc.editTextEncoding')
+                  : t('doc.editText')
         return h(
           'div',
           { className: 'dsd-doc' },
@@ -6172,6 +6698,9 @@ body.dsd-immersive { overflow:hidden !important; }
                   pathButton('refresh', t('action.refreshContent'), reloadDoc, false, t('bar.reload')),
                   activePath !== GUIDE_PATH && !canRead ? pathButton('external', t('doc.openExternal'), openExternal, false, t('bar.open')) : null,
                   activePath !== GUIDE_PATH && !doc.external ? pathButton('download', t('doc.download'), download, false, t('bar.download')) : null,
+                  activePath !== GUIDE_PATH && textKind
+                    ? pathButton('edit', textEditButtonTitle, openTextEditor, false, t('bar.edit'), undefined, !textEditable)
+                    : null,
                   pathButton(
                     immersive ? 'collapse' : 'expand',
                     immersive ? t('immersive.exit') : t('immersive.enter'),
@@ -6562,7 +7091,7 @@ body.dsd-immersive { overflow:hidden !important; }
         ),
         activePath && activeItem ? renderDoc() : renderHome(),
         imageFull && activePath && activeKind === 'image' && docReady ? renderImageFull() : null,
-        imageEdit.open ? renderImageEditor() : null,
+        imageEdit.open ? renderImageEditor() : textEdit.open ? renderTextEditor() : null,
         immersive
           ? h(
               'button',

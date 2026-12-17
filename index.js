@@ -47,6 +47,7 @@ const MAX_DIRS_TOTAL = 16000
 const MAX_DEPTH = 6
 const MAX_READ_BYTES = 2 * 1024 * 1024
 const MAX_EDIT_BYTES = 40 * 1024 * 1024
+const MAX_TEXT_EDIT_BYTES = 2 * 1024 * 1024
 const MAX_WRITE_BODY = Math.ceil((MAX_EDIT_BYTES * 4) / 3) + 64 * 1024
 const CACHE_MS = 4000
 const EDITABLE_IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'jfif', 'png', 'webp'])
@@ -194,6 +195,18 @@ function imageSignatureMatches(extension, buffer) {
     )
   }
   return false
+}
+
+/** Text replacements must be valid UTF-8 (BOM allowed) without NUL bytes. */
+function isEditableTextBuffer(buffer) {
+  if (buffer.length === 0) return true
+  if (buffer.includes(0)) return false
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -854,18 +867,20 @@ async function handleRead(ctx, request, response) {
 }
 
 /**
- * Overwrite an in-root JPG/PNG/WebP image with editor output.
+ * Overwrite an in-root editable document with editor output: a JPG/PNG/WebP
+ * image or a Markdown / text / code file.
  *
  * The caller is already past the same loopback/pairing fence as the read
  * routes. Writes stay inside the scanned roots, refuse hidden dot-segments,
- * reject symlinked targets and extension mismatches (the physical realpath
- * extension must be editable and match the requested name), require the bytes
- * to match that extension's magic number, cap the decoded size, and require
- * `expectedMtime` so stale edits are rejected. In-process saves are serialized
- * per resolved path; the mtime/size are re-checked after the backup copy and
- * right before the atomic same-directory rename. The previous file is copied
- * with COPYFILE_EXCL into a private mkdtemp directory under the OS temp
- * folder (`dsh-docdesk-backups-*`).
+ * reject symlinked targets and extension/kind mismatches (the physical
+ * realpath extension must match the requested name), require the bytes to
+ * match the type (image magic number, or valid UTF-8 without NUL for text),
+ * cap the decoded size (40 MB images, 2 MB text), and require `expectedMtime`
+ * so stale edits are rejected. In-process saves are serialized per resolved
+ * path; the mtime/size are re-checked after the backup copy and right before
+ * the atomic same-directory rename. The previous file is copied with
+ * COPYFILE_EXCL into a private mkdtemp directory under the OS temp folder
+ * (`dsh-docdesk-backups-*`).
  */
 async function handleWrite(ctx, request, response) {
   if (!isAllowed(ctx, request)) {
@@ -904,7 +919,7 @@ async function handleWrite(ctx, request, response) {
     sendJson(response, 400, { error: 'invalid-body' })
     return
   }
-  if (typeof body.path !== 'string' || body.path === '' || typeof body.data !== 'string' || body.data === '') {
+  if (typeof body.path !== 'string' || body.path === '' || typeof body.data !== 'string') {
     sendJson(response, 400, { error: 'invalid-body' })
     return
   }
@@ -920,7 +935,10 @@ async function handleWrite(ctx, request, response) {
     return
   }
   const extension = extensionOf(target)
-  if (kindOfFile(target) !== 'image' || !EDITABLE_IMAGE_EXTENSIONS.has(extension)) {
+  const fileKind = kindOfFile(target)
+  const requestedImage = fileKind === 'image'
+  const requestedText = fileKind === 'markdown' || fileKind === 'text'
+  if ((!requestedImage || !EDITABLE_IMAGE_EXTENSIONS.has(extension)) && !requestedText) {
     sendJson(response, 415, { error: 'unsupported-edit' })
     return
   }
@@ -949,6 +967,7 @@ async function handleWrite(ctx, request, response) {
    * just the caller's (possibly symlinked) path. Scans skip symlinks; a target
    * that became a link or changed extension is treated like a stale edit. */
   const realExtension = extensionOf(located.realTarget)
+  const realKind = kindOfFile(located.realTarget)
   let linkStat
   try {
     linkStat = await fs.lstat(target)
@@ -956,25 +975,37 @@ async function handleWrite(ctx, request, response) {
     sendJson(response, 404, { error: 'not-found' })
     return
   }
-  if (linkStat.isSymbolicLink() || realExtension !== extension || !EDITABLE_IMAGE_EXTENSIONS.has(realExtension)) {
+  if (linkStat.isSymbolicLink() || realExtension !== extension || realKind !== fileKind) {
     sendJson(response, 409, { error: 'changed-on-disk' })
     return
   }
-  if (body.data.length > MAX_WRITE_BODY || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.data) || body.data.length % 4 !== 0) {
-    sendJson(response, 400, { error: 'invalid-image-data' })
-    return
-  }
-  const buffer = Buffer.from(body.data, 'base64')
-  if (buffer.length === 0) {
-    sendJson(response, 400, { error: 'invalid-image-data' })
-    return
-  }
-  if (buffer.length > MAX_EDIT_BYTES) {
+  const isImageEdit = fileKind === 'image'
+  const decodedLimit = isImageEdit ? MAX_EDIT_BYTES : MAX_TEXT_EDIT_BYTES
+  const maxEncodedLength = Math.ceil((decodedLimit * 4) / 3) + 4
+  if (body.data.length > maxEncodedLength) {
     sendJson(response, 413, { error: 'too-large' })
     return
   }
-  if (!imageSignatureMatches(realExtension, buffer)) {
-    sendJson(response, 415, { error: 'invalid-image' })
+  if (body.data !== '' && (!/^[A-Za-z0-9+/]+={0,2}$/.test(body.data) || body.data.length % 4 !== 0)) {
+    sendJson(response, 400, { error: isImageEdit ? 'invalid-image-data' : 'invalid-text-data' })
+    return
+  }
+  const buffer = Buffer.from(body.data, 'base64')
+  if (buffer.length === 0 && isImageEdit) {
+    sendJson(response, 400, { error: 'invalid-image-data' })
+    return
+  }
+  if (buffer.length > decodedLimit) {
+    sendJson(response, 413, { error: 'too-large' })
+    return
+  }
+  if (isImageEdit) {
+    if (!imageSignatureMatches(realExtension, buffer)) {
+      sendJson(response, 415, { error: 'invalid-image' })
+      return
+    }
+  } else if (!isEditableTextBuffer(buffer)) {
+    sendJson(response, 415, { error: 'invalid-text' })
     return
   }
 
@@ -1002,7 +1033,8 @@ async function handleWrite(ctx, request, response) {
         const backupDir = await backupDirectory()
         const stem = path.basename(located.realTarget).replace(/\.[^.]+$/, '')
         const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-        backupPath = path.join(backupDir, `${stem}.${stamp}-${randomBytes(3).toString('hex')}.${realExtension}`)
+        const suffix = realExtension ? `.${realExtension}` : ''
+        backupPath = path.join(backupDir, `${stem}.${stamp}-${randomBytes(3).toString('hex')}${suffix}`)
         await fs.copyFile(located.realTarget, backupPath, fsConstants.COPYFILE_EXCL)
       } catch {
         sendJson(response, 500, { error: 'backup-failed' })

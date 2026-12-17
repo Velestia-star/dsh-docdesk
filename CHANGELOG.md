@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — 2026-12-17
+
+- Markdown, plain-text and code documents gain an **Edit** action in the document path bar. The in-panel text editor uses a monospace textarea and shows `UTF-8 [· BOM] · LF/CRLF · N lines · N chars`, with Reset, Cancel and Save in the header. Markdown adds an Edit / Preview toggle that renders the current draft (tables, code blocks, Mermaid and relative images as in the reader) without losing the text; switching back keeps the draft. Tab inserts two spaces at the caret; Ctrl+S opens the save confirmation; Esc asks before discarding unsaved edits; Ctrl+Z uses the native textarea undo.
+- Saving confirms, then writes the UTF-8 text back through the expanded `POST /api/dsh-docdesk/write` route: text is limited to 2 MB, validated as UTF-8 without NUL (empty text allowed), and the physical path must be a non-symlink with matching extension/kind. The client remembers the original UTF-8 BOM and dominant line endings (LF / CRLF; mixed becomes LF) and restores them on save. Files already truncated by `/read` (>2 MB), content containing U+FFFD or NUL, workspace-external files and the built-in guide have Edit disabled with a reason.
+- `/write` now serves both images and text: images keep the 40 MB cap and magic-number check; text accepts extensionless files (README, LICENSE…) and empty files; backups for extensionless names have no trailing dot. Editor overlays use an opaque background so the document underneath no longer ghosts through.
+- Verified with a 59-check host write-route suite (including Markdown BOM/CRLF round-trip, empty text, invalid UTF-8, NUL, 2 MB limit, extensionless and code files, stale mtime), 36 image/text helper checks, a dedicated headless-Edge text-editing E2E (Markdown preview, Tab, Ctrl+S, dirty discard, BOM/CRLF and LF-byte preservation, backup content, non-UTF-8 disabled state, focus/inert), plus the image editor E2E suites re-run green.
+
 ## 0.8.0 — 2026-12-17
 
 - Image pages gain an **Edit** button (between Download and Full on the image toolbar). The in-panel editor supports rotate left/right 90°, flip horizontally/vertically, drag-to-crop with a live pixel-size readout, undo, reset and a confirmed save that overwrites the original. Editing covers JPG/JPEG/JFIF, PNG and WebP; GIF, SVG, BMP, ICO, AVIF, APNG and workspace-external images stay read-only, with the reason shown on the disabled button.
