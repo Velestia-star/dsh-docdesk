@@ -12,7 +12,7 @@ DSH agents write notes, plans, research and reports as `.md` files, and their wo
 - Icons sit on a fixed desktop grid. Two icons never share a slot; icons can be placed anywhere in the visible first screen, and the desktop only grows or scrolls after that first screen is full.
 - Anything you add opens full-screen with tabs, in a viewer that fits its format, not a cramped side drawer.
 
-The plugin never moves, renames or deletes anything on disk.
+The plugin never moves, renames or deletes anything on disk, and viewing never modifies a file. The one exception is confirming **Save** in the image editor: it overwrites the original image after backing it up to the system temp folder.
 
 ## Features
 
@@ -26,8 +26,8 @@ The plugin never moves, renames or deletes anything on disk.
 - **Mermaid diagrams and GFM tables.** Fenced `mermaid` blocks render through a bundled Mermaid 12.2.0 runtime: Gantt timelines, `xychart-beta` charts, flowcharts, sequence/class/state/ER diagrams and more. GitHub-style pipe tables render as real tables. Mermaid is lazy-loaded from the plugin host, not a CDN, and runs with its strict security level.
 - **Virtual folders.** Create folders and drag files or folders onto a folder icon. Folder badges show how many items are inside. Folders can be nested.
 - **Rename anything.** Use the context menu or <kbd>F2</kbd>. The label in the library changes; the file on disk does not.
-- **Full-screen reading with tabs and per-type viewers.** Double-click an entry to open it full-screen. The top row is a browser-style tab strip with a Home tab and one tab per open file, each carrying its format icon; tabs can be switched and closed. Markdown keeps the rich renderer, text/code opens in a monospace reader, HTML in a sandbox, images fit the window, PDF uses the browser viewer, and audio/video play in native players.
-- **Image zoom and a compact image page.** In the image reader, hold <kbd>Shift</kbd> and scroll the wheel for smooth zooming (20%–600%). Clicking the image opens a full-screen layer — the whole screen in immersive mode, the library panel otherwise — and clicking the image, clicking the backdrop or pressing <kbd>Esc</kbd> returns. The page keeps only the file name, size and a few labelled actions (Copy, Reload, Download, Full) instead of the long path bar and notice banner.
+- **Full-screen reading with tabs and per-type viewers.** Double-click an entry to open it full-screen. The top row is a browser-style tab strip with a Home tab and one tab per open file, each carrying its format icon; tabs can be switched and closed. Markdown keeps the rich renderer, text/code opens in a monospace reader, HTML in a sandbox, images fit the window and can be edited, PDF uses the browser viewer, and audio/video play in native players.
+- **Image zoom, a compact image page and editing.** In the image reader, hold <kbd>Shift</kbd> and scroll the wheel for smooth zooming (20%–600%). Clicking the image opens a full-screen layer — the whole screen in immersive mode, the library panel otherwise — and clicking the image, clicking the backdrop or pressing <kbd>Esc</kbd> returns. The page keeps only the file name, size and a few labelled actions (Copy, Reload, Download, Edit, Full). **Edit** opens an editor with rotate left/right 90°, horizontal/vertical flip, drag-to-crop with a live pixel-size readout, undo and reset; saving asks for confirmation, overwrites the original and keeps a backup. Editing covers JPG/JPEG/JFIF, PNG and WebP; external files and other image formats stay read-only, and the disabled button explains why.
 - **Immersive reading — from the library or a document.** On the home page click **沉浸 / Immersive** in the toolbar, or in a document click the expand icon in the path bar; press <kbd>F</kbd> as a shortcut. The panel becomes a fixed 100vw × 100vh layer at z-index 9999. The host sidebar is collapsed through `layout.toggleSidebar()` and native Fullscreen is requested when available; a native fullscreen exit is synchronized with the plugin state. Press <kbd>Esc</kbd> or the floating **Exit immersive** button to leave; the sidebar state, scroll locks and panel geometry are restored. Switching to the Home tab while immersive keeps the mode active. Immersive mode keeps the same number of icons per row as the normal desktop while spreading the columns wider; leaving it restores the exact normal positions.
 - **Reading bookmarks, persistent last-read bar and line tags (Markdown).** The fixed reading bar above the document shows the last-read percentage, time and section, with **Resume reading**; it stays visible while scrolling and while the bookmark panel is open. The bookmark button lives at its right edge, directly under **Add files**, with a visible **Bookmarks** label. Click it or press <kbd>B</kbd> to add the current position. A rail left of the scrollbar marks the last-read position and every bookmark; hover or wheel over it for details. Right-click a rendered line to insert a bookmark there; jumping holds a theme-aware highlight for three seconds, then slowly fades it. Plain text/code also records the last-read position and shows the bar, but has no line bookmarks or highlights.
 - **Breadcrumb paths and path drops.** Library breadcrumbs use chevron arrows, wrap before the search field and stop at two lines; deeper paths scroll vertically. While dragging, moving out of the top of the desktop opens a path-only drop mode with large, spaced crumb segments; the current folder is marked, hovering highlights a segment and releasing moves the selection there. Drag toward the left/right edge or all the way down to the bottom edge to leave that mode without dropping; moving down partway does not close it.
@@ -47,7 +47,7 @@ Only formats a browser can render are offered. Office documents, archives, fonts
 | Markdown | `.md` `.markdown` `.mdx` `.mdown` `.mkd` | The full Markdown renderer: GFM tables, `chart` blocks, Mermaid diagrams, bookmarks and the last-read bar. |
 | Text and code | `.txt` `.log` `.csv` `.tsv` `.json` `.jsonc` `.jsonl` `.ndjson` `.yaml` `.yml` `.toml` `.ini` `.cfg` `.conf` `.properties` `.xml` `.sql` `.graphql` `.gql` `.rst` `.tex` `.srt` `.vtt` | A monospace scrolling reader. |
 | HTML | `.html` `.htm` `.xhtml` | A sandboxed iframe in the reading pane. Inline CSS/JS runs; fetch/XHR requests, form submits and top-level navigation are blocked. |
-| Images | `.png` `.jpg` `.jpeg` `.jfif` `.gif` `.webp` `.bmp` `.svg` `.ico` `.avif` `.apng` | Fit to the window; click for full screen; Shift+wheel zooms. |
+| Images | `.png` `.jpg` `.jpeg` `.jfif` `.gif` `.webp` `.bmp` `.svg` `.ico` `.avif` `.apng` | Fit to the window; click for full screen; Shift+wheel zooms. JPG/JPEG/JFIF, PNG and WebP can be edited (rotate / flip / crop and save back). |
 | PDF | `.pdf` | The browser's built-in PDF viewer. |
 | Audio | `.mp3` `.wav` `.ogg` `.oga` `.m4a` `.aac` `.flac` `.opus` `.weba` | A native player. |
 | Video | `.mp4` `.webm` `.ogv` `.mov` `.m4v` | A native player. |
@@ -57,7 +57,7 @@ Common source files are accepted as text too: `.js .mjs .cjs .jsx .ts .tsx .css 
 
 An HTML file with an `assets/` folder works: the reading pane requests sibling CSS, JS and images from the same workspace folder through a workspace-confined site route, so an exported report renders as it was written. Access stays inside that workspace root; fetch/XHR requests, form submits and top-level navigation are still blocked.
 
-Reading state follows the format. Markdown keeps bookmarks, line highlights and the last-read bar; plain text records the last-read position and shows the bar but has no line bookmarks. Images, HTML, PDF, audio and video open as plain viewers.
+Reading state follows the format. Markdown keeps bookmarks, line highlights and the last-read bar; plain text records the last-read position and shows the bar but has no line bookmarks. Images can be edited in place for JPG/PNG/WebP (other image formats stay read-only); HTML, PDF, audio and video are plain viewers.
 
 ## Install
 
@@ -108,7 +108,8 @@ When upgrading from an older version (for example to 0.4), if images, HTML, PDF 
 - Drag a selection upward out of the desktop to enter path-drop mode; hover a large breadcrumb segment and release. Drag one folder onto another to swap them; hold it there and right-click to put it inside instead. A folder's context menu offers **Dissolve folder** to promote its contents.
 - **New folder** creates a folder in the current page. Drag a file onto a folder icon to file it; double-click the folder to open it.
 - Right-click an icon for **Open, Rename, Copy path, Move to folder** and **Remove from library**. Folders also offer **Delete folder**, which moves their files back to the parent instead of deleting files.
-- Double-click an entry to open it full-screen; each format picks its reader: Markdown renders in place, text/code opens in a monospace reader, HTML previews in a sandbox and pulls sibling assets from its own folder, images open a compact page (hold <kbd>Shift</kbd> and scroll to zoom, click for a full-screen layer, click the backdrop or press Esc to exit), PDF opens in the browser's viewer, and audio/video play in native players. The path-bar buttons carry short labels — Copy, Reload, Open, Download and Full. Use the **资料区** tab to return to the desktop, click another tab to switch files, and use the × on a tab to close it.
+- Double-click an entry to open it full-screen; each format picks its reader: Markdown renders in place, text/code opens in a monospace reader, HTML previews in a sandbox and pulls sibling assets from its own folder, images open a compact page (hold <kbd>Shift</kbd> and scroll to zoom, click for a full-screen layer, click the backdrop or press Esc to exit), PDF opens in the browser's viewer, and audio/video play in native players. The path-bar buttons carry short labels — Copy, Reload, Open, Download, Edit and Full. Use the **资料区** tab to return to the desktop, click another tab to switch files, and use the × on a tab to close it.
+- On an image page click **Edit**: rotate left/right 90°, flip horizontally/vertically, click **Crop** and drag a selection on the image (the pixel size is shown) then **Apply crop**; **Undo** steps back one operation and **Reset** clears them all. Clicking **Save** in the header asks for confirmation and then overwrites the original; the previous file is backed up first under `dsh-docdesk-backups-*` in the system temp folder. <kbd>Esc</kbd> cancels a crop or closes a dialog first, and asks before discarding unsaved edits; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.
 - From the library home page (toolbar **沉浸 / Immersive**) or a document (path-bar expand icon), press <kbd>F</kbd> to enter immersive reading. Press <kbd>Esc</kbd> or the floating **Exit immersive** button to return; the host sidebar and layout snap back.
 - In a Markdown document, press <kbd>B</kbd> or use the bookmark button in the fixed reading bar to bookmark the current position. Hover the rail left of the scrollbar for bookmark details; right-click a line to insert a bookmark there. The bookmark panel lists the automatic last-read position and every bookmark; click an entry to jump, and use **Edit** / **Delete** to manage it.
 - On first use, the library seeds a concise **DocDesk guide** document. The guide is updated with new releases; removing it does not re-add it.
@@ -172,14 +173,15 @@ GFM pipe tables in the Markdown are rendered as real tables too, with optional `
 
 The bundle has two halves:
 
-- **Host half** (`index.js`) scans registered workspaces, the profile's default working directory and live agent working directories for previewable files — Markdown, text/code, HTML, images, PDF, audio and video. It serves them through read-only routes:
+- **Host half** (`index.js`) scans registered workspaces, the profile's default working directory and live agent working directories for previewable files — Markdown, text/code, HTML, images, PDF, audio and video. It serves them through these routes (all read-only except the image write-back):
   - `GET /api/dsh-docdesk/list` — candidate files for the picker, each with its kind
   - `GET /api/dsh-docdesk/read?path=<absolute path>` — text content (2 MB cap), or the preview URL and metadata for HTML, images, PDF and media
   - `GET /api/dsh-docdesk/file?path=<absolute path>` — raw bytes for a whitelisted file; supports HTTP `Range` for audio/video seeking, and `download=1` for an attachment response
+  - `POST /api/dsh-docdesk/write` — writes an edited JPG/PNG/WebP back to its original path: only inside scanned roots, non-hidden paths and non-symlink targets whose physical extension matches; checks the image magic number, a 40 MB cap and a required `expectedMtime` (returns 409 when another program changed the file); backs up the previous file to a private `dsh-docdesk-backups-*` folder in the system temp folder before atomically replacing it with a same-directory temp file; in-process saves to the same file are serialized so concurrent writers get 409 instead of overwriting each other
   - `GET /api/dsh-docdesk/site/<rootToken>/<relative path>` — an HTML file's sibling assets (CSS, JS, images) from the same workspace root; `<rootToken>` is the base64url-encoded workspace root id
   - `GET /api/dsh-docdesk/resolve?sessionId=…&seq=…&index=…` — resolve a delivered file card's durable coordinates to a path
   - `GET /api/dsh-docdesk/mermaid.js` — the bundled Mermaid runtime
-- **Client half** (`client.js`) registers the **资料区** sidebar entry, the panel, the middle-edge sidebar handle and the delivered-file action. It renders the desktop, the picker, folders, the tabbed reader and the per-type viewers: Markdown renderer, monospace text reader, sandboxed HTML frame, image, PDF, audio and video.
+- **Client half** (`client.js`) registers the **资料区** sidebar entry, the panel, the middle-edge sidebar handle and the delivered-file action. It renders the desktop, the picker, folders, the tabbed reader and the per-type viewers: Markdown renderer, monospace text reader, sandboxed HTML frame, image reader and image editor, PDF, audio and video.
 
 Data and limits:
 
@@ -190,9 +192,10 @@ Data and limits:
 - Mermaid diagrams are rendered by the vendored Mermaid 12.2.0 bundle, served by the host route `/api/dsh-docdesk/mermaid.js` and lazy-loaded only when a `mermaid` block is opened. The runtime uses Mermaid's strict security level; diagram code is not executed as JavaScript.
 - GFM pipe tables and the two fenced-block formats are handled by the client-side Markdown renderer; no extra document preprocessing is written back to disk.
 - HTML previews run in a sandboxed iframe. The host serves HTML and SVG with `Content-Security-Policy: sandbox`, `connect-src 'none'` and `form-action 'none'`, so inline styles and scripts work while fetch/XHR requests, form submits and top-level navigation do not. Relative assets are reachable only inside the HTML file's own workspace root through `/api/dsh-docdesk/site/...`.
-- Every route sits behind the same loopback / paired-device fence used by the bundled management pages and rejects forwarding headers. Requests are confined to scanned workspace roots, only whitelisted extensions are served, paths containing hidden dot-segments are rejected, and text previews are capped at 2 MB.
+- Every route sits behind the same loopback / paired-device fence used by the bundled management pages and rejects forwarding headers. Requests are confined to scanned workspace roots, only whitelisted extensions are served, paths containing hidden dot-segments are rejected, and text previews are capped at 2 MB. The write route additionally requires `Content-Type: application/json`, accepts only JPG/PNG/WebP with a matching file-header magic number, caps images at 40 MB, and rejects overwriting files that changed since they were opened via `expectedMtime`.
+- Image editing is limited to JPG/JPEG/JFIF, PNG and WebP inside scanned roots. GIF, SVG, BMP, ICO, AVIF, APNG and files opened read-only through DSH's file channel (outside the workspaces) cannot be edited; the disabled button explains why. Saving re-encodes the image, so EXIF and other metadata are not preserved, and multi-frame WebP saves as a single frame. The previous file is backed up under `dsh-docdesk-backups-*` in the system temp folder (cleaned up according to the OS temp-file policy). `expectedMtime` is required; symlinked targets or a physical extension mismatch are reported as `changed-on-disk`, and in-process concurrent saves are serialized per path.
 - The scan skips `node_modules`, `.git`, build output and virtual environments. Current caps are 3,000 files per scan, 4,000 directories per workspace, 16,000 directories in total and 6 levels of depth. Image, audio, video and PDF candidates are additionally capped at 1,200 items so media cannot crowd documents out of the picker.
-- Bookmarks and line highlights stay Markdown-only; plain text keeps the last-read position and bar but has no line bookmarks. Images, HTML, PDF and media are plain viewers.
+- Bookmarks and line highlights stay Markdown-only; plain text keeps the last-read position and bar but has no line bookmarks. Images can be edited (JPG/PNG/WebP); HTML, PDF and media are plain viewers.
 - Entries added from a delivered file card can live outside every scanned workspace (a session directory that went cold after a restart, or a project folder never registered as a workspace). Such files open read-only through DSH's browser-authenticated `/api/file` channel: Markdown and text render normally, images/PDF/audio/video use it as the preview source, and HTML falls back to a file card because sibling assets cannot load through that channel. Files inside the workspaces keep using the plugin's confined routes.
 - The sidebar handle calls the host's `layout.toggleSidebar()`. The collapsed state is the host's rail, not a custom zero-width column.
 
@@ -206,9 +209,9 @@ Data and limits:
 | --- | --- |
 | ![Folder](docs/screenshots/folder.png) | ![Sidebar entry](docs/screenshots/sidebar.png) |
 
-| Charts |
-| --- |
-| ![Rendered bar chart](docs/screenshots/chart.png) |
+| Charts | Image editor |
+| --- | --- |
+| ![Rendered bar chart](docs/screenshots/chart.png) | ![Image editor with crop selection](docs/screenshots/editor.png) |
 
 ## Project layout
 

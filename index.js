@@ -8,6 +8,7 @@
  *   GET  /api/dsh-docdesk/site/<base64url(root.id)>/<relative path> (HTML siblings)
  *   GET  /api/dsh-docdesk/resolve?sessionId=…&seq=…&index=…
  *   GET  /api/dsh-docdesk/mermaid.js
+ *   POST /api/dsh-docdesk/write   (overwrite an in-root JPG/PNG/WebP image)
  *
  * The scan covers every registered workspace, the profile's default working
  * directory, and the working directories of live agents, so materials an agent
@@ -26,7 +27,9 @@
  * leave the Host.
  */
 
-import { createReadStream, promises as fs, readFileSync } from 'node:fs'
+import { constants as fsConstants, createReadStream, promises as fs, readFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import os from 'node:os'
 import path from 'node:path'
 
 const LIST_ROUTE = '/api/dsh-docdesk/list'
@@ -35,6 +38,7 @@ const RESOLVE_ROUTE = '/api/dsh-docdesk/resolve'
 const MERMAID_ROUTE = '/api/dsh-docdesk/mermaid.js'
 const FILE_ROUTE = '/api/dsh-docdesk/file'
 const SITE_ROUTE = '/api/dsh-docdesk/site'
+const WRITE_ROUTE = '/api/dsh-docdesk/write'
 
 const MAX_FILES = 3000
 const MAX_ASSET_FILES = 1200
@@ -42,7 +46,11 @@ const MAX_DIRS_PER_ROOT = 4000
 const MAX_DIRS_TOTAL = 16000
 const MAX_DEPTH = 6
 const MAX_READ_BYTES = 2 * 1024 * 1024
+const MAX_EDIT_BYTES = 40 * 1024 * 1024
+const MAX_WRITE_BODY = Math.ceil((MAX_EDIT_BYTES * 4) / 3) + 64 * 1024
 const CACHE_MS = 4000
+const EDITABLE_IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'jfif', 'png', 'webp'])
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 /** Directories that never contain materials worth listing. */
 const SKIP_DIRS = new Set([
@@ -170,6 +178,22 @@ function mimeOfFile(kind, extension) {
   const explicit = MIME_BY_EXT.get(extension)
   if (explicit !== undefined) return explicit
   return isTextualKind(kind) ? 'text/plain; charset=utf-8' : 'application/octet-stream'
+}
+
+/** Only JPG/PNG/WebP bytes may replace an editable image; extension alone is not trusted. */
+function imageSignatureMatches(extension, buffer) {
+  if (extension === 'jpg' || extension === 'jpeg' || extension === 'jfif') {
+    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+  }
+  if (extension === 'png') return buffer.length >= PNG_SIGNATURE.length && buffer.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)
+  if (extension === 'webp') {
+    return (
+      buffer.length >= 12 &&
+      buffer.toString('ascii', 0, 4) === 'RIFF' &&
+      buffer.toString('ascii', 8, 12) === 'WEBP'
+    )
+  }
+  return false
 }
 
 /**
@@ -454,6 +478,76 @@ function sendJson(response, status, body) {
   response.end(payload)
 }
 
+/** Read a request body up to `limit` bytes; rejects with code `too-large` past it. */
+function readRequestBuffer(request, limit) {
+  return new Promise((resolve, reject) => {
+    const declared = Number(request.headers['content-length'])
+    if (Number.isFinite(declared) && declared > limit) {
+      reject(Object.assign(new Error('too-large'), { code: 'too-large' }))
+      request.resume()
+      return
+    }
+    const chunks = []
+    let total = 0
+    let settled = false
+    const finish = (error, value) => {
+      if (settled) return
+      settled = true
+      if (error) reject(error)
+      else resolve(value)
+    }
+    request.on('data', (chunk) => {
+      if (settled) return
+      total += chunk.length
+      if (total > limit) {
+        finish(Object.assign(new Error('too-large'), { code: 'too-large' }))
+        request.resume()
+        return
+      }
+      chunks.push(chunk)
+    })
+    request.on('end', () => finish(null, Buffer.concat(chunks)))
+    request.on('error', () => finish(Object.assign(new Error('body-read-failed'), { code: 'body-read-failed' })))
+    request.on('aborted', () => finish(Object.assign(new Error('body-read-failed'), { code: 'body-read-failed' })))
+  })
+}
+
+/**
+ * Backups live in a private directory created by mkdtemp under the OS temp
+ * folder (0700 on POSIX), so another local user cannot pre-create or tamper
+ * with the backup directory. The directory is reused for this process only.
+ */
+let backupDirectoryPromise
+function backupDirectory() {
+  if (!backupDirectoryPromise) {
+    backupDirectoryPromise = fs.mkdtemp(path.join(os.tmpdir(), 'dsh-docdesk-backups-')).catch((error) => {
+      backupDirectoryPromise = undefined
+      throw error
+    })
+  }
+  return backupDirectoryPromise
+}
+
+/** Serialize check-stat-backup-rename for one resolved file inside this process. */
+const writeLocks = new Map()
+function withWriteLock(key, task) {
+  const previous = writeLocks.get(key) || Promise.resolve()
+  let release
+  const gate = new Promise((resolve) => {
+    release = resolve
+  })
+  const tail = previous.then(() => gate)
+  writeLocks.set(key, tail)
+  return previous.then(async () => {
+    try {
+      return await task()
+    } finally {
+      release()
+      if (writeLocks.get(key) === tail) writeLocks.delete(key)
+    }
+  })
+}
+
 let mermaidAsset = null
 
 function handleMermaid(ctx, request, response) {
@@ -523,6 +617,25 @@ async function locateInsideRoots(roots, target) {
     if (isInside(realRoot, realTarget)) return { realTarget, realRoot, root }
   }
   return undefined
+}
+
+/**
+ * Lexical containment check (real roots, resolved target, no realpath of the
+ * target). Used by the write route only to distinguish a missing in-root file
+ * from a path that was never inside a root, so the client can say "moved or
+ * deleted" instead of "outside the workspace".
+ */
+async function isLexicallyInsideRoots(roots, target) {
+  for (const root of roots) {
+    let realRoot
+    try {
+      realRoot = await fs.realpath(root.path)
+    } catch {
+      continue
+    }
+    if (isInside(realRoot, target)) return true
+  }
+  return false
 }
 
 /** RFC 5987 value for content-disposition's filename*. */
@@ -738,6 +851,223 @@ async function handleRead(ctx, request, response) {
   body.content = content
   body.url = fileUrl(target)
   sendJson(response, 200, body)
+}
+
+/**
+ * Overwrite an in-root JPG/PNG/WebP image with editor output.
+ *
+ * The caller is already past the same loopback/pairing fence as the read
+ * routes. Writes stay inside the scanned roots, refuse hidden dot-segments,
+ * reject symlinked targets and extension mismatches (the physical realpath
+ * extension must be editable and match the requested name), require the bytes
+ * to match that extension's magic number, cap the decoded size, and require
+ * `expectedMtime` so stale edits are rejected. In-process saves are serialized
+ * per resolved path; the mtime/size are re-checked after the backup copy and
+ * right before the atomic same-directory rename. The previous file is copied
+ * with COPYFILE_EXCL into a private mkdtemp directory under the OS temp
+ * folder (`dsh-docdesk-backups-*`).
+ */
+async function handleWrite(ctx, request, response) {
+  if (!isAllowed(ctx, request)) {
+    sendJson(response, 403, { error: 'forbidden' })
+    return
+  }
+  if (request.method !== 'POST') {
+    response.writeHead(405, { allow: 'POST' })
+    response.end()
+    return
+  }
+  const contentType = String(request.headers['content-type'] || '').toLowerCase()
+  if (!contentType.startsWith('application/json')) {
+    sendJson(response, 415, { error: 'unsupported-media-type' })
+    return
+  }
+  let raw
+  try {
+    raw = await readRequestBuffer(request, MAX_WRITE_BODY)
+  } catch (error) {
+    if (error && error.code === 'too-large') {
+      sendJson(response, 413, { error: 'too-large' })
+      return
+    }
+    sendJson(response, 400, { error: 'body-read-failed' })
+    return
+  }
+  let body
+  try {
+    body = JSON.parse(raw.toString('utf8'))
+  } catch {
+    sendJson(response, 400, { error: 'invalid-json' })
+    return
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    sendJson(response, 400, { error: 'invalid-body' })
+    return
+  }
+  if (typeof body.path !== 'string' || body.path === '' || typeof body.data !== 'string' || body.data === '') {
+    sendJson(response, 400, { error: 'invalid-body' })
+    return
+  }
+  if (body.expectedMtime === undefined || body.expectedMtime === null || !Number.isFinite(Number(body.expectedMtime))) {
+    sendJson(response, 400, { error: 'invalid-body' })
+    return
+  }
+  let target
+  try {
+    target = path.resolve(body.path)
+  } catch {
+    sendJson(response, 400, { error: 'invalid-path' })
+    return
+  }
+  const extension = extensionOf(target)
+  if (kindOfFile(target) !== 'image' || !EDITABLE_IMAGE_EXTENSIONS.has(extension)) {
+    sendJson(response, 415, { error: 'unsupported-edit' })
+    return
+  }
+  const roots = collectRoots(ctx)
+  const located = await locateInsideRoots(roots, target)
+  if (!located) {
+    let exists = true
+    try {
+      await fs.lstat(target)
+    } catch {
+      exists = false
+    }
+    if (!exists && (await isLexicallyInsideRoots(roots, target))) {
+      sendJson(response, 404, { error: 'not-found' })
+      return
+    }
+    sendJson(response, 403, { error: 'outside-workspace' })
+    return
+  }
+  if (hasHiddenSegment(located.realRoot, located.realTarget)) {
+    sendJson(response, 403, { error: 'hidden-path' })
+    return
+  }
+
+  /* The bytes are written to realTarget, so validate that physical path, not
+   * just the caller's (possibly symlinked) path. Scans skip symlinks; a target
+   * that became a link or changed extension is treated like a stale edit. */
+  const realExtension = extensionOf(located.realTarget)
+  let linkStat
+  try {
+    linkStat = await fs.lstat(target)
+  } catch {
+    sendJson(response, 404, { error: 'not-found' })
+    return
+  }
+  if (linkStat.isSymbolicLink() || realExtension !== extension || !EDITABLE_IMAGE_EXTENSIONS.has(realExtension)) {
+    sendJson(response, 409, { error: 'changed-on-disk' })
+    return
+  }
+  if (body.data.length > MAX_WRITE_BODY || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.data) || body.data.length % 4 !== 0) {
+    sendJson(response, 400, { error: 'invalid-image-data' })
+    return
+  }
+  const buffer = Buffer.from(body.data, 'base64')
+  if (buffer.length === 0) {
+    sendJson(response, 400, { error: 'invalid-image-data' })
+    return
+  }
+  if (buffer.length > MAX_EDIT_BYTES) {
+    sendJson(response, 413, { error: 'too-large' })
+    return
+  }
+  if (!imageSignatureMatches(realExtension, buffer)) {
+    sendJson(response, 415, { error: 'invalid-image' })
+    return
+  }
+
+  const key = canonicalKey(located.realTarget)
+  try {
+    await withWriteLock(key, async () => {
+      let stat
+      try {
+        stat = await fs.stat(located.realTarget)
+      } catch {
+        sendJson(response, 404, { error: 'not-found' })
+        return
+      }
+      if (!stat.isFile()) {
+        sendJson(response, 404, { error: 'not-found' })
+        return
+      }
+      if (Math.abs(stat.mtimeMs - Number(body.expectedMtime)) > 1) {
+        sendJson(response, 409, { error: 'changed-on-disk' })
+        return
+      }
+
+      let backupPath
+      try {
+        const backupDir = await backupDirectory()
+        const stem = path.basename(located.realTarget).replace(/\.[^.]+$/, '')
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+        backupPath = path.join(backupDir, `${stem}.${stamp}-${randomBytes(3).toString('hex')}.${realExtension}`)
+        await fs.copyFile(located.realTarget, backupPath, fsConstants.COPYFILE_EXCL)
+      } catch {
+        sendJson(response, 500, { error: 'backup-failed' })
+        return
+      }
+
+      /* The backup copy can be slow for a large image; make sure another
+       * process did not rewrite the original while it was running. */
+      let latest
+      try {
+        latest = await fs.stat(located.realTarget)
+      } catch {
+        try {
+          await fs.unlink(backupPath)
+        } catch {
+          /* ignore */
+        }
+        sendJson(response, 404, { error: 'not-found' })
+        return
+      }
+      if (!latest.isFile() || latest.size !== stat.size || Math.abs(latest.mtimeMs - stat.mtimeMs) > 1) {
+        try {
+          await fs.unlink(backupPath)
+        } catch {
+          /* ignore */
+        }
+        sendJson(response, 409, { error: 'changed-on-disk' })
+        return
+      }
+
+      const directory = path.dirname(located.realTarget)
+      const tempPath = path.join(
+        directory,
+        `.${path.basename(located.realTarget)}.dsh-docdesk-${process.pid}-${Date.now()}-${randomBytes(3).toString('hex')}.tmp`,
+      )
+      try {
+        await fs.writeFile(tempPath, buffer, { mode: stat.mode & 0o777 })
+        await fs.rename(tempPath, located.realTarget)
+      } catch {
+        try {
+          await fs.unlink(tempPath)
+        } catch {
+          /* temp file may already be gone */
+        }
+        sendJson(response, 500, { error: 'write-failed' })
+        return
+      }
+      cache.at = 0
+      let nextStat
+      try {
+        nextStat = await fs.stat(located.realTarget)
+      } catch {
+        nextStat = { size: buffer.length, mtimeMs: Date.now() }
+      }
+      sendJson(response, 200, {
+        ok: true,
+        path: target,
+        size: nextStat.size,
+        mtime: nextStat.mtimeMs,
+        backupPath,
+      })
+    })
+  } catch {
+    if (!response.headersSent) sendJson(response, 500, { error: 'write-failed' })
+  }
 }
 
 /** Byte server for one whitelisted file inside a scanned root. */
@@ -1061,6 +1391,11 @@ export function apply(ctx) {
         kind: 'exact',
         path: FILE_ROUTE,
         handler: (request, response) => handleFile(ctx, request, response),
+      }),
+      webServer.register({
+        kind: 'exact',
+        path: WRITE_ROUTE,
+        handler: (request, response) => handleWrite(ctx, request, response),
       }),
       webServer.register({
         kind: 'prefix',

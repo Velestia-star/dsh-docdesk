@@ -9,6 +9,7 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-docdesk'
     const API_LIST = '/api/dsh-docdesk/list'
     const API_READ = '/api/dsh-docdesk/read'
+    const API_WRITE = '/api/dsh-docdesk/write'
     const API_FILE = '/api/dsh-docdesk/file'
     const API_RESOLVE = '/api/dsh-docdesk/resolve'
     const MERMAID_URL = '/api/dsh-docdesk/mermaid.js'
@@ -24,7 +25,7 @@ window.__ModuleLoader__.load({
 ## 文件类型
 - 文档：Markdown、纯文本、代码与配置文件。
 - 网页：HTML 在沙箱里打开，同目录的样式、脚本和图片会一起加载；fetch/XHR 请求和表单提交被禁止。
-- 图片：JPG、PNG、GIF、WebP、SVG 等；Shift+滚轮缩放，点图片进入全屏（沉浸模式铺满屏幕，普通模式铺满面板），再点或按 Esc 退出。
+- 图片：JPG、PNG、GIF、WebP、SVG 等；Shift+滚轮缩放，点图片进入全屏（沉浸模式铺满屏幕，普通模式铺满面板），再点或按 Esc 退出。点图片页的「编辑」可以左转/右转 90°、水平/垂直翻转、拖动裁剪（显示像素尺寸）、撤销/重置；保存前会确认，保存会覆盖原图并自动备份。JPG/PNG/WebP 可编辑，其他图片格式和工作区外文件只读。
 - 其他：PDF 用浏览器阅读器打开，音频和视频可以直接播放。
 - 办公文档、压缩包等无法在浏览器里预览的格式不会出现在「添加文件」里。
 
@@ -181,6 +182,48 @@ window.__ModuleLoader__.load({
       'bar.open': '打开',
       'bar.download': '下载',
       'bar.immersive': '沉浸',
+      'bar.edit': '编辑',
+      'doc.edit': '编辑图片',
+      'doc.editExternal': '外部文件是只读的，无法编辑',
+      'doc.editUnsupported': '该图片格式暂不支持编辑（支持 JPG / PNG / WebP）',
+      'doc.editTooLarge': '图片尺寸过大（超过 5000 万像素或单边 16384 px），无法在浏览器内编辑',
+      'doc.editLoadFailed': '无法打开编辑器：{reason}',
+      'edit.title': '编辑图片',
+      'edit.undo': '撤销',
+      'edit.reset': '重置',
+      'edit.rotateLeft': '左转 90°',
+      'edit.rotateRight': '右转 90°',
+      'edit.flipH': '水平翻转',
+      'edit.flipV': '垂直翻转',
+      'edit.crop': '裁剪',
+      'edit.cropCancel': '取消裁剪',
+      'edit.cropApply': '应用裁剪',
+      'edit.cropHint': '在图片上拖动，选择要保留的区域',
+      'edit.cropSize': '{width} × {height} px',
+      'edit.introHint': '旋转、翻转或裁剪后点「保存」；保存会覆盖原图并自动备份。',
+      'edit.unsavedHint': '有未保存的修改；点「保存」覆盖原图并自动备份。',
+      'edit.saving': '保存中…',
+      'edit.save': '保存',
+      'edit.cancel': '取消',
+      'edit.saved': '已保存',
+      'edit.savedBackup': '已保存 · 原图已备份到系统临时目录',
+      'edit.encodeFailed': '图片编码失败',
+      'edit.tooLarge': '图片太大（超过 40 MB），无法保存',
+      'edit.changed': '文件在磁盘上已被修改；请关闭编辑器，重新读取图片后再编辑',
+      'edit.invalid': '图片数据无效，未保存',
+      'edit.notEditable': '这个文件无法写入（不在可编辑的工作区内）',
+      'edit.writeFailed': '无法写入文件：可能被占用或没有写权限',
+      'edit.backupFailed': '无法备份原图，已取消写入',
+      'edit.savingFailed': '保存失败：{reason}',
+      'edit.saveConfirmTitle': '保存修改？',
+      'edit.saveConfirmText': '将覆盖原文件「{name}」。原图会先备份到系统临时目录。',
+      'edit.confirmSave': '覆盖保存',
+      'edit.discardTitle': '放弃未保存的修改？',
+      'edit.discardText': '关闭编辑器后，本次的旋转、翻转和裁剪不会保留。',
+      'edit.discard': '放弃修改',
+      'edit.keepEditing': '继续编辑',
+      'edit.missing': '原文件已不存在或被移动；请关闭编辑器并重新读取这个条目',
+      'edit.timeout': '保存超时，请稍后重试',
       'doc.audioHint': '音频文件，可以直接播放。',
       'doc.videoHint': '视频文件，可以直接播放。',
       'doc.unsupported': '这个格式无法内嵌预览，可以在新标签打开或下载。',
@@ -343,6 +386,48 @@ window.__ModuleLoader__.load({
       'bar.open': 'Open',
       'bar.download': 'Download',
       'bar.immersive': 'Full',
+      'bar.edit': 'Edit',
+      'doc.edit': 'Edit image',
+      'doc.editExternal': 'External files are read-only and cannot be edited',
+      'doc.editUnsupported': 'This image format cannot be edited (JPG / PNG / WebP only)',
+      'doc.editTooLarge': 'This image is too large to edit in the browser (over 50 megapixels or a side over 16384 px)',
+      'doc.editLoadFailed': 'Could not open the editor: {reason}',
+      'edit.title': 'Edit image',
+      'edit.undo': 'Undo',
+      'edit.reset': 'Reset',
+      'edit.rotateLeft': 'Rotate left 90°',
+      'edit.rotateRight': 'Rotate right 90°',
+      'edit.flipH': 'Flip horizontally',
+      'edit.flipV': 'Flip vertically',
+      'edit.crop': 'Crop',
+      'edit.cropCancel': 'Cancel crop',
+      'edit.cropApply': 'Apply crop',
+      'edit.cropHint': 'Drag on the image to choose the area to keep',
+      'edit.cropSize': '{width} × {height} px',
+      'edit.introHint': 'Rotate, flip or crop, then Save; saving overwrites the original and keeps a backup.',
+      'edit.unsavedHint': 'Unsaved changes — Save overwrites the original and keeps a backup.',
+      'edit.saving': 'Saving…',
+      'edit.save': 'Save',
+      'edit.cancel': 'Cancel',
+      'edit.saved': 'Saved',
+      'edit.savedBackup': 'Saved · original backed up to the system temp folder',
+      'edit.encodeFailed': 'Could not encode the image',
+      'edit.tooLarge': 'The image is too large to save (over 40 MB)',
+      'edit.changed': 'The file changed on disk; close the editor, reload the image and try again',
+      'edit.invalid': 'The image data is invalid and was not saved',
+      'edit.notEditable': 'This file cannot be written (outside the editable workspace roots)',
+      'edit.writeFailed': 'Could not write the file: it may be in use or read-only',
+      'edit.backupFailed': 'Could not back up the original; nothing was written',
+      'edit.savingFailed': 'Save failed: {reason}',
+      'edit.saveConfirmTitle': 'Save changes?',
+      'edit.saveConfirmText': 'This will overwrite “{name}”. A backup of the original is kept in the system temp folder.',
+      'edit.confirmSave': 'Overwrite and save',
+      'edit.discardTitle': 'Discard unsaved changes?',
+      'edit.discardText': 'Closing the editor drops the rotations, flips and crops from this session.',
+      'edit.discard': 'Discard changes',
+      'edit.keepEditing': 'Keep editing',
+      'edit.missing': 'The original file is missing or was moved; close the editor and reload this entry',
+      'edit.timeout': 'Saving timed out; please try again',
       'doc.audioHint': 'Audio file, ready to play.',
       'doc.videoHint': 'Video file, ready to play.',
       'doc.unsupported': 'This format cannot be previewed inline. Open it in a new tab or download it.',
@@ -616,6 +701,143 @@ window.__ModuleLoader__.load({
           : { flex: 'none' },
       }
     }
+
+    /* ------------------------------------------------------- image editing */
+
+    const EDITABLE_IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'jfif', 'png', 'webp'])
+    const MAX_IMAGE_EDIT_PIXELS = 50000000
+    const MAX_IMAGE_EDIT_SIDE = 16384
+    const MAX_IMAGE_EDIT_BYTES = 40 * 1024 * 1024
+    const EMPTY_IMAGE_EDIT = {
+      open: false,
+      phase: 'idle',
+      error: '',
+      ops: [],
+      cropMode: false,
+      crop: null,
+      saving: false,
+      confirm: null,
+      saveError: '',
+      naturalWidth: 0,
+      naturalHeight: 0,
+    }
+
+    function imageEditMime(extension) {
+      if (extension === 'png') return 'image/png'
+      if (extension === 'webp') return 'image/webp'
+      if (extension === 'jpg' || extension === 'jpeg' || extension === 'jfif') return 'image/jpeg'
+      return ''
+    }
+
+    function clampUnit(value) {
+      const number = Number(value)
+      if (!Number.isFinite(number)) return 0
+      return Math.min(1, Math.max(0, number))
+    }
+
+    /** Normalise a drag between two 0..1 points into a positive crop rectangle. */
+    function normalizeCropRect(start, end) {
+      const x1 = clampUnit(start && start.x)
+      const y1 = clampUnit(start && start.y)
+      const x2 = clampUnit(end && end.x)
+      const y2 = clampUnit(end && end.y)
+      return { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1), h: Math.abs(y2 - y1) }
+    }
+
+    /**
+     * Pixel rectangle for a normalized crop. The right/bottom edge is derived
+     * from (x + w) and clamped to the source so rounding can never read past
+     * the bitmap (which would leave a transparent / black fringe).
+     */
+    function cropPixelRect(width, height, rect) {
+      const w = Math.max(1, Math.round(Number(width) || 0))
+      const h = Math.max(1, Math.round(Number(height) || 0))
+      const value = rect || {}
+      const x = clampUnit(value.x)
+      const y = clampUnit(value.y)
+      const right = Math.min(1, x + clampUnit(value.w))
+      const bottom = Math.min(1, y + clampUnit(value.h))
+      const sx = Math.min(w - 1, Math.max(0, Math.round(x * w)))
+      const sy = Math.min(h - 1, Math.max(0, Math.round(y * h)))
+      const ex = Math.min(w, Math.max(sx + 1, Math.round(right * w)))
+      const ey = Math.min(h, Math.max(sy + 1, Math.round(bottom * h)))
+      return { sx, sy, sw: ex - sx, sh: ey - sy }
+    }
+
+    /** Pixel size after one edit operation; mirrors the rounding used by drawImageEdit. */
+    function imageEditSize(width, height, op) {
+      const w = Math.max(1, Math.round(Number(width) || 0))
+      const h = Math.max(1, Math.round(Number(height) || 0))
+      if (!op || typeof op !== 'object') return { width: w, height: h }
+      if (op.type === 'rotate') return { width: h, height: w }
+      if (op.type === 'crop') {
+        const pixels = cropPixelRect(w, h, op.rect || {})
+        return { width: pixels.sw, height: pixels.sh }
+      }
+      return { width: w, height: h }
+    }
+
+    function imageEditResultSize(width, height, ops) {
+      let size = { width: Math.max(1, Math.round(Number(width) || 0)), height: Math.max(1, Math.round(Number(height) || 0)) }
+      for (const op of Array.isArray(ops) ? ops : []) size = imageEditSize(size.width, size.height, op)
+      return size
+    }
+
+    /**
+     * Draw rotate / flip / crop operations from the untouched source into the
+     * preview canvas. Each step gets a fresh intermediate canvas, so undo only
+     * needs to drop the last operation and redraw from the source.
+     */
+    function drawImageEdit(source, ops, canvas) {
+      let current = document.createElement('canvas')
+      current.width = source.naturalWidth || source.width
+      current.height = source.naturalHeight || source.height
+      current.getContext('2d').drawImage(source, 0, 0)
+      for (const op of Array.isArray(ops) ? ops : []) {
+        const width = current.width
+        const height = current.height
+        let next = current
+        if (op.type === 'rotate') {
+          next = document.createElement('canvas')
+          next.width = height
+          next.height = width
+          const context = next.getContext('2d')
+          if (op.dir < 0) {
+            context.translate(0, height)
+            context.rotate(-Math.PI / 2)
+          } else {
+            context.translate(height, 0)
+            context.rotate(Math.PI / 2)
+          }
+          context.drawImage(current, 0, 0)
+        } else if (op.type === 'flip') {
+          next = document.createElement('canvas')
+          next.width = width
+          next.height = height
+          const context = next.getContext('2d')
+          if (op.axis === 'v') {
+            context.translate(0, height)
+            context.scale(1, -1)
+          } else {
+            context.translate(width, 0)
+            context.scale(-1, 1)
+          }
+          context.drawImage(current, 0, 0)
+        } else if (op.type === 'crop') {
+          const pixels = cropPixelRect(width, height, op.rect || {})
+          next = document.createElement('canvas')
+          next.width = pixels.sw
+          next.height = pixels.sh
+          next.getContext('2d').drawImage(current, pixels.sx, pixels.sy, pixels.sw, pixels.sh, 0, 0, pixels.sw, pixels.sh)
+        }
+        current = next
+      }
+      canvas.width = current.width
+      canvas.height = current.height
+      canvas.getContext('2d').drawImage(current, 0, 0)
+      return { width: canvas.width, height: canvas.height }
+    }
+
 
     function emptyLibrary() {
       return { version: 2, folders: {}, items: {}, openTabs: [], activeTab: 'home' }
@@ -1486,6 +1708,20 @@ window.__ModuleLoader__.load({
           ])
         case 'download':
           return paths(['M12 4v10', 'M8 10.4l4 4 4-4', 'M5 19h14'])
+        case 'edit':
+          return paths(['M4 20l1.2-4.6L16.7 3.9a1.5 1.5 0 0 1 2.1 0l1.3 1.3a1.5 1.5 0 0 1 0 2.1L8.6 18.8z', 'M14.7 5.9l3.4 3.4'])
+        case 'undo':
+          return paths(['M9 7.5L4 12.5l5 5', 'M4.2 12.5h9.6a5.5 5.5 0 0 1 0 11h-3.4'])
+        case 'rotate-left':
+          return paths(['M4.4 4.6v5h5', 'M4.8 9.6A8.3 8.3 0 1 1 5.4 16.9'])
+        case 'rotate-right':
+          return paths(['M19.6 4.6v5h-5', 'M19.2 9.6A8.3 8.3 0 1 0 18.6 16.9'])
+        case 'flip-h':
+          return paths(['M12 3.2v17.6', 'M9 7.5L4 12l5 4.5z', 'M15 7.5L20 12l-5 4.5z'])
+        case 'flip-v':
+          return paths(['M3.2 12h17.6', 'M7.5 9L12 4l4.5 5z', 'M7.5 15L12 20l4.5-5z'])
+        case 'crop':
+          return paths(['M6 3.2v14.6h14.8', 'M3.2 6H18v14.8'])
         default:
           return paths(['M12 5v14', 'M5 12h14'])
       }
@@ -2316,6 +2552,26 @@ body.dsd-immersive { overflow:hidden !important; }
 .dsd-image-full-img { display:block; max-width:100%; max-height:100%; object-fit:contain; border-radius:8px; cursor:zoom-out; flex:none; }
 .dsd-image-full-img:focus-visible { outline:2px solid var(--dsw-alias-state-business-primary,#2f6fed); outline-offset:2px; }
 .dsd-image-full-hint { position:absolute; left:50%; bottom:12px; transform:translateX(-50%); max-width:calc(100% - 180px); padding:4px 11px; border-radius:999px; border:1px solid var(--dsw-alias-border-l1,#e4e4ea); background:var(--dsw-alias-bg-layer-2,#fff); color:var(--dsw-alias-label-secondary,#6b6b76); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+.dsd-image-editor { position:absolute; inset:0; z-index:82; display:flex; flex-direction:column; background:color-mix(in srgb, var(--dsw-alias-bg-base,#fff) 97%, transparent); outline:none; }
+.dsd-image-editor:focus { outline:none; }
+.dsd-image-edit-head { flex:none; display:flex; align-items:center; gap:8px; padding:7px 12px; border-bottom:1px solid var(--dsw-alias-border-l1,#e4e4ea); min-height:44px; box-sizing:border-box; }
+.dsd-image-edit-head > svg { flex:none; color:var(--dsw-alias-label-secondary,#6b6b76); }
+.dsd-image-edit-title { flex:none; font-size:12.5px; }
+.dsd-image-edit-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; color:var(--dsw-alias-label-secondary,#6b6b76); }
+.dsd-image-edit-tools { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:3px 4px; padding:6px 12px; border-bottom:1px solid var(--dsw-alias-border-l1,#e4e4ea); }
+.dsd-image-edit-tools .dsd-btn { height:30px; min-height:30px; padding:0 8px; font-size:11.5px; gap:5px; }
+.dsd-image-edit-sep { flex:none; width:1px; height:18px; margin:0 4px; background:var(--dsw-alias-border-l1,#e4e4ea); }
+.dsd-image-edit-body { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.dsd-image-edit-stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:18px; overflow:hidden; background-color:color-mix(in srgb, var(--dsw-alias-label-primary,#1b1b1f) 4%, transparent); background-image:linear-gradient(45deg, color-mix(in srgb, var(--dsw-alias-label-primary,#1b1b1f) 5%, transparent) 25%, transparent 25%, transparent 75%, color-mix(in srgb, var(--dsw-alias-label-primary,#1b1b1f) 5%, transparent) 75%), linear-gradient(45deg, color-mix(in srgb, var(--dsw-alias-label-primary,#1b1b1f) 5%, transparent) 25%, transparent 25%, transparent 75%, color-mix(in srgb, var(--dsw-alias-label-primary,#1b1b1f) 5%, transparent) 75%); background-size:16px 16px; background-position:0 0, 8px 8px; }
+.dsd-image-edit-canvas-wrap { position:relative; flex:none; max-width:100%; max-height:100%; border-radius:8px; overflow:hidden; box-shadow:0 10px 34px rgba(0,0,0,.22); background:#fff; }
+.dsd-image-edit-canvas { display:block; width:100%; height:100%; }
+.dsd-image-edit-crop { position:absolute; inset:0; overflow:hidden; cursor:crosshair; touch-action:none; user-select:none; }
+.dsd-image-edit-crop-box { position:absolute; box-sizing:border-box; border:2px solid #fff; outline:1px solid rgba(0,0,0,.55); box-shadow:0 0 0 9999px rgba(0,0,0,.48); pointer-events:none; }
+.dsd-image-edit-crop-label { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:2px 7px; border-radius:999px; background:rgba(0,0,0,.68); color:#fff; font-size:10.5px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.dsd-image-edit-status { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:22px; text-align:center; font-size:12.5px; color:var(--dsw-alias-label-secondary,#6b6b76); }
+.dsd-image-edit-foot { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; padding:9px 12px; border-top:1px solid var(--dsw-alias-border-l1,#e4e4ea); }
+.dsd-image-edit-hint { flex:1 1 180px; min-width:0; font-size:11px; line-height:1.45; color:var(--dsw-alias-label-secondary,#6b6b76); }
+.dsd-image-edit-error { flex:1 1 100%; font-size:11.5px; color:var(--dsw-alias-state-error-primary,#c62f45); overflow-wrap:anywhere; }
 .dsd-media-badge { display:flex; align-items:center; justify-content:center; width:76px; height:76px; border-radius:20px; border:1px solid var(--dsw-alias-border-l1,#e4e4ea); background:color-mix(in srgb, var(--dsw-alias-state-business-primary,#2f6fed) 10%, var(--dsw-alias-bg-layer-1,#f6f6f8)); color:var(--dsw-alias-state-business-primary,#2f6fed); }
 .dsd-media-title { font-size:13px; font-weight:600; text-align:center; word-break:break-all; }
 .dsd-media-note { max-width:620px; color:var(--dsw-alias-label-secondary,#6b6b76); font-size:11px; line-height:1.6; text-align:center; }
@@ -2599,6 +2855,8 @@ body.dsd-immersive { overflow:hidden !important; }
       const [imageScale, setImageScale] = useState(1)
       const [imageFit, setImageFit] = useState({ width: 0, height: 0, availableWidth: 0, availableHeight: 0 })
       const [imageFull, setImageFull] = useState(false)
+      const [imageEdit, setImageEdit] = useState(EMPTY_IMAGE_EDIT)
+      const [editViewport, setEditViewport] = useState({ width: 960, height: 520 })
       const [mediaError, setMediaError] = useState(false)
       const [search, setSearch] = useState('')
       const [toast, setToast] = useState(null)
@@ -2637,6 +2895,12 @@ body.dsd-immersive { overflow:hidden !important; }
       const imageFullElRef = useRef(null)
       const imageFullRef = useRef(null)
       const imageFullSeen = useRef(false)
+      const editSourceRef = useRef(null)
+      const editCanvasRef = useRef(null)
+      const editStageRef = useRef(null)
+      const editDragRef = useRef(null)
+      const editSavingRef = useRef(false)
+      const editDialogRef = useRef(null)
       const normalColumnsRef = useRef(0)
       const gridMetricsRef = useRef(null)
       const skipGridLayoutRef = useRef(false)
@@ -3335,18 +3599,347 @@ body.dsd-immersive { overflow:hidden !important; }
         setImageFit({ width: 0, height: 0, availableWidth: 0, availableHeight: 0 })
       }, [activePath, docReload])
 
+      /* --------------------------------------------------------- image editor */
+
+      const reloadDoc = useCallback(() => {
+        if (!activePath) return
+        docCache.current.delete(activePath)
+        previewCache.current.delete(activePath)
+        setDocReload((value) => value + 1)
+      }, [activePath])
+
+      useEffect(() => {
+        editDragRef.current = null
+        editSavingRef.current = false
+        editSourceRef.current = null
+        setImageEdit(EMPTY_IMAGE_EDIT)
+      }, [activePath, docReload])
+
+      /* The editor is a modal over the panel: make every sibling inert so Tab,
+       * Enter and clicks cannot reach the page underneath while it is open. */
+      useEffect(() => {
+        if (!imageEdit.open) return undefined
+        const dialog = editDialogRef.current
+        const panel = panelRef.current
+        if (!dialog || !panel) return undefined
+        const blocked = []
+        for (const child of Array.from(panel.children)) {
+          if (child === dialog || child.classList.contains('dsd-toast')) continue
+          if (child.hasAttribute('inert')) continue
+          child.setAttribute('inert', '')
+          blocked.push(child)
+        }
+        return () => {
+          for (const child of blocked) child.removeAttribute('inert')
+        }
+      }, [imageEdit.open, imageEdit.phase])
+
+      useEffect(() => {
+        if (!imageEdit.open) return undefined
+        const dialog = editDialogRef.current
+        if (!dialog) return undefined
+        const focusTarget = imageEdit.confirm ? dialog.querySelector('.dsd-modal button') : dialog
+        try {
+          focusTarget?.focus?.({ preventScroll: true })
+        } catch {
+          /* focus is best effort */
+        }
+        return undefined
+      }, [imageEdit.open, imageEdit.confirm])
+
+      useEffect(() => {
+        if (!imageEdit.open || imageEdit.ops.length === 0) return undefined
+        const onBeforeUnload = (event) => {
+          event.preventDefault()
+          event.returnValue = ''
+        }
+        window.addEventListener('beforeunload', onBeforeUnload)
+        return () => window.removeEventListener('beforeunload', onBeforeUnload)
+      }, [imageEdit.open, imageEdit.ops.length])
+
+      useLayoutEffect(() => {
+        if (!imageEdit.open || imageEdit.phase !== 'ready') return undefined
+        const node = editStageRef.current
+        if (!node) return undefined
+        const measure = () =>
+          setEditViewport((previous) => {
+            const width = node.clientWidth
+            const height = node.clientHeight
+            return previous.width === width && previous.height === height ? previous : { width, height }
+          })
+        measure()
+        let observer
+        if (typeof ResizeObserver === 'function') {
+          observer = new ResizeObserver(measure)
+          observer.observe(node)
+        } else {
+          window.addEventListener('resize', measure)
+        }
+        return () => {
+          if (observer) observer.disconnect()
+          else window.removeEventListener('resize', measure)
+        }
+      }, [imageEdit.open, imageEdit.phase])
+
+      useLayoutEffect(() => {
+        if (!imageEdit.open || imageEdit.phase !== 'ready') return
+        const source = editSourceRef.current
+        const canvas = editCanvasRef.current
+        if (!source || !canvas) return
+        try {
+          drawImageEdit(source, imageEdit.ops, canvas)
+        } catch (error) {
+          setImageEdit((previous) =>
+            previous.open ? { ...previous, phase: 'error', error: error && error.message ? error.message : String(error) } : previous,
+          )
+        }
+      }, [imageEdit.open, imageEdit.phase, imageEdit.ops])
+
+      const openImageEditor = useCallback(() => {
+        if (imageEdit.open) return
+        if (!activePath || !docReady || activeKind !== 'image') return
+        if (doc.external) {
+          showToast(t('doc.editExternal'))
+          return
+        }
+        const extension = fileExt(activePath)
+        if (!EDITABLE_IMAGE_EXTENSIONS.has(extension)) {
+          showToast(t('doc.editUnsupported'))
+          return
+        }
+        const source = imageElRef.current
+        if (!source || !source.complete || !source.naturalWidth || !source.naturalHeight) {
+          showToast(t('doc.editLoadFailed', { reason: t('doc.mediaFailed') }))
+          return
+        }
+        const width = source.naturalWidth
+        const height = source.naturalHeight
+        if (width * height > MAX_IMAGE_EDIT_PIXELS || Math.max(width, height) > MAX_IMAGE_EDIT_SIDE) {
+          showToast(t('doc.editTooLarge'))
+          return
+        }
+        editSourceRef.current = source
+        editDragRef.current = null
+        setImageFull(false)
+        setDocMenu(null)
+        setImageEdit({ ...EMPTY_IMAGE_EDIT, open: true, phase: 'ready', naturalWidth: width, naturalHeight: height })
+      }, [activePath, activeKind, docReady, doc.external, showToast, t, imageEdit.open])
+
+      const requestCloseImageEditor = useCallback(() => {
+        editDragRef.current = null
+        setImageEdit((previous) => {
+          if (!previous.open || previous.saving) return previous
+          if (previous.confirm) return { ...previous, confirm: null }
+          if (previous.ops.length > 0) return { ...previous, confirm: 'close' }
+          return EMPTY_IMAGE_EDIT
+        })
+      }, [])
+
+      const pushImageEditOp = useCallback((op) => {
+        editDragRef.current = null
+        setImageEdit((previous) => {
+          if (!previous.open || previous.phase !== 'ready' || previous.saving) return previous
+          return { ...previous, ops: [...previous.ops, op], cropMode: false, crop: null, confirm: null, saveError: '' }
+        })
+      }, [])
+
+      const undoImageEdit = useCallback(() => {
+        editDragRef.current = null
+        setImageEdit((previous) => {
+          if (!previous.open || previous.phase !== 'ready' || previous.saving) return previous
+          if (previous.cropMode) return { ...previous, cropMode: false, crop: null, saveError: '' }
+          if (previous.ops.length === 0) return previous
+          return { ...previous, ops: previous.ops.slice(0, -1), confirm: null, saveError: '' }
+        })
+      }, [])
+
+      const resetImageEdit = useCallback(() => {
+        editDragRef.current = null
+        setImageEdit((previous) =>
+          previous.open && previous.phase === 'ready' && !previous.saving
+            ? { ...previous, ops: [], cropMode: false, crop: null, confirm: null, saveError: '' }
+            : previous,
+        )
+      }, [])
+
+      const toggleImageCrop = useCallback(() => {
+        editDragRef.current = null
+        setImageEdit((previous) => {
+          if (!previous.open || previous.phase !== 'ready' || previous.saving) return previous
+          if (previous.cropMode) return { ...previous, cropMode: false, crop: null, saveError: '' }
+          return { ...previous, cropMode: true, crop: null, confirm: null, saveError: '' }
+        })
+      }, [])
+
+      const applyImageCrop = useCallback(() => {
+        editDragRef.current = null
+        setImageEdit((previous) => {
+          if (!previous.open || previous.phase !== 'ready' || previous.saving || !previous.crop) return previous
+          const size = imageEditResultSize(previous.naturalWidth, previous.naturalHeight, previous.ops)
+          if (previous.crop.w * size.width < 8 || previous.crop.h * size.height < 8) return previous
+          return {
+            ...previous,
+            ops: [...previous.ops, { type: 'crop', rect: previous.crop }],
+            cropMode: false,
+            crop: null,
+            confirm: null,
+            saveError: '',
+          }
+        })
+      }, [])
+
+      const editCropPoint = (event) => {
+        const rect = event.currentTarget.getBoundingClientRect()
+        if (!rect.width || !rect.height) return null
+        return { x: clampUnit((event.clientX - rect.left) / rect.width), y: clampUnit((event.clientY - rect.top) / rect.height) }
+      }
+
+      const onEditCropDown = (event) => {
+        if (!imageEdit.cropMode || imageEdit.saving || (event.button !== undefined && event.button !== 0)) return
+        const point = editCropPoint(event)
+        if (!point) return
+        event.preventDefault()
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId)
+        } catch {
+          /* pointer capture is optional */
+        }
+        editDragRef.current = { x0: point.x, y0: point.y, x1: point.x, y1: point.y }
+        setImageEdit((previous) =>
+          previous.open && previous.cropMode ? { ...previous, crop: { x: point.x, y: point.y, w: 0, h: 0 }, saveError: '' } : previous,
+        )
+      }
+
+      const onEditCropMove = (event) => {
+        const drag = editDragRef.current
+        if (!drag) return
+        const point = editCropPoint(event)
+        if (!point) return
+        drag.x1 = point.x
+        drag.y1 = point.y
+        const rect = normalizeCropRect({ x: drag.x0, y: drag.y0 }, point)
+        setImageEdit((previous) => (previous.open && previous.cropMode ? { ...previous, crop: rect } : previous))
+      }
+
+      const onEditCropUp = (event) => {
+        const drag = editDragRef.current
+        if (!drag) return
+        editDragRef.current = null
+        try {
+          event.currentTarget.releasePointerCapture?.(event.pointerId)
+        } catch {
+          /* ignore */
+        }
+        const end = editCropPoint(event) || { x: drag.x1, y: drag.y1 }
+        const rect = normalizeCropRect({ x: drag.x0, y: drag.y0 }, end)
+        setImageEdit((previous) => {
+          if (!previous.open || !previous.cropMode) return previous
+          const size = imageEditResultSize(previous.naturalWidth, previous.naturalHeight, previous.ops)
+          const tooSmall = rect.w * size.width < 8 || rect.h * size.height < 8
+          return { ...previous, crop: tooSmall ? null : rect }
+        })
+      }
+
+      const onEditCropCancel = () => {
+        editDragRef.current = null
+        setImageEdit((previous) => (previous.open ? { ...previous, crop: null } : previous))
+      }
+
+      const saveImageEdit = useCallback(async () => {
+        if (!activePath || imageEdit.phase !== 'ready' || imageEdit.saving || editSavingRef.current) return
+        const canvas = editCanvasRef.current
+        const mime = imageEditMime(fileExt(activePath))
+        if (!canvas || !mime) return
+        editSavingRef.current = true
+        setImageEdit((previous) => ({ ...previous, saving: true, confirm: null, saveError: '' }))
+        const controller = new AbortController()
+        const timeoutId = window.setTimeout(() => controller.abort(), 30000)
+        try {
+          const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(
+              (value) => (value ? resolve(value) : reject(new Error(t('edit.encodeFailed')))),
+              mime,
+              mime === 'image/png' ? undefined : 0.92,
+            )
+          })
+          if (!blob) throw new Error(t('edit.encodeFailed'))
+          if (blob.size > MAX_IMAGE_EDIT_BYTES) throw new Error(t('edit.tooLarge'))
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader()
+            const abortTimer = window.setTimeout(() => {
+              try {
+                reader.abort()
+              } catch {
+                /* ignore */
+              }
+              reject(new Error(t('edit.timeout')))
+            }, 30000)
+            const settle = (callback) => (value) => {
+              window.clearTimeout(abortTimer)
+              callback(value)
+            }
+            reader.onload = settle(() => resolve(String(reader.result || '')))
+            reader.onerror = settle(() => reject(reader.error || new Error(t('edit.encodeFailed'))))
+            reader.onabort = settle(() => reject(new Error(t('edit.timeout'))))
+            reader.readAsDataURL(blob)
+          })
+          const marker = dataUrl.indexOf(',')
+          const data = marker >= 0 ? dataUrl.slice(marker + 1) : ''
+          if (!data) throw new Error(t('edit.encodeFailed'))
+          const response = await fetch(API_WRITE, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ path: activePath, data, expectedMtime: doc.mtime }),
+            signal: controller.signal,
+          })
+          const body = await response.json().catch(() => null)
+          if (!response.ok) {
+            const code = body && body.error
+            if (code === 'not-found') throw new Error(t('edit.missing'))
+            if (response.status === 404 || response.status === 405) throw new Error(t('error.hostStale'))
+            if (code === 'changed-on-disk') throw new Error(t('edit.changed'))
+            if (code === 'too-large') throw new Error(t('edit.tooLarge'))
+            if (code === 'unsupported-edit' || code === 'invalid-image' || code === 'unsupported-media-type' || code === 'invalid-image-data') {
+              throw new Error(t('edit.invalid'))
+            }
+            if (code === 'outside-workspace' || code === 'hidden-path') throw new Error(t('edit.notEditable'))
+            if (code === 'write-failed') throw new Error(t('edit.writeFailed'))
+            if (code === 'backup-failed') throw new Error(t('edit.backupFailed'))
+            throw new Error(code || `HTTP ${response.status}`)
+          }
+          editDragRef.current = null
+          editSavingRef.current = false
+          setImageEdit(EMPTY_IMAGE_EDIT)
+          reloadDoc()
+          showToast(body && body.backupPath ? t('edit.savedBackup') : t('edit.saved'))
+        } catch (error) {
+          editSavingRef.current = false
+          const message = error && error.name === 'AbortError' ? t('edit.timeout') : error && error.message ? error.message : String(error)
+          setImageEdit((previous) => (previous.open ? { ...previous, saving: false, saveError: message } : previous))
+        } finally {
+          window.clearTimeout(timeoutId)
+        }
+      }, [activePath, imageEdit.phase, imageEdit.saving, doc.mtime, reloadDoc, showToast, t])
+
+      const requestSaveImageEdit = useCallback(() => {
+        setImageEdit((previous) =>
+          previous.open && previous.ops.length > 0 && !previous.saving ? { ...previous, confirm: 'save', saveError: '' } : previous,
+        )
+      }, [])
+
+      const discardImageEdit = useCallback(() => {
+        editDragRef.current = null
+        editSavingRef.current = false
+        setImageEdit(EMPTY_IMAGE_EDIT)
+      }, [])
+
       useEffect(() => {
         if (bookmarkable) return
         setBookmarksOpen(false)
         setBookmarkEdit(null)
         setDocMenu(null)
       }, [bookmarkable])
-
-      const reloadDoc = useCallback(() => {
-        if (!activePath) return
-        docCache.current.delete(activePath)
-        setDocReload((value) => value + 1)
-      }, [activePath])
 
       const copyText = useCallback(
         (text) => {
@@ -4115,6 +4708,58 @@ body.dsd-immersive { overflow:hidden !important; }
           const editing = Boolean(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable))
           const panel = panelRef.current
           const panelVisible = Boolean(panel && panel.isConnected && panel.getClientRects().length > 0)
+          if (imageEdit.open) {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              if (imageEdit.confirm) {
+                setImageEdit((previous) => ({ ...previous, confirm: null }))
+                return
+              }
+              if (imageEdit.saving) return
+              if (imageEdit.cropMode) {
+                editDragRef.current = null
+                setImageEdit((previous) => (previous.open ? { ...previous, cropMode: false, crop: null } : previous))
+                return
+              }
+              requestCloseImageEditor()
+              return
+            }
+            if (event.key === 'Tab') {
+              const dialog = editDialogRef.current
+              const scope = imageEdit.confirm && dialog ? dialog.querySelector('.dsd-modal') : dialog
+              if (scope) {
+                const focusables = [...scope.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')].filter((node) => node.getClientRects().length > 0)
+                if (focusables.length === 0) {
+                  event.preventDefault()
+                  try {
+                    scope.focus?.({ preventScroll: true })
+                  } catch {
+                    /* ignore */
+                  }
+                  return
+                }
+                const first = focusables[0]
+                const last = focusables[focusables.length - 1]
+                const active = document.activeElement
+                if (event.shiftKey) {
+                  if (active === first || !scope.contains(active)) {
+                    event.preventDefault()
+                    last.focus()
+                  }
+                } else if (active === last || !scope.contains(active)) {
+                  event.preventDefault()
+                  first.focus()
+                }
+              }
+              return
+            }
+            if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && (event.key === 'z' || event.key === 'Z')) {
+              event.preventDefault()
+              undoImageEdit()
+              return
+            }
+            return
+          }
           if ((event.key === 'f' || event.key === 'F') && !event.repeat && !editing && panelVisible && !picker.open && !renaming && !confirmState && !menu && !event.ctrlKey && !event.metaKey && !event.altKey) {
             event.preventDefault()
             toggleImmersive()
@@ -4169,7 +4814,7 @@ body.dsd-immersive { overflow:hidden !important; }
         }
         document.addEventListener('keydown', onKey)
         return () => document.removeEventListener('keydown', onKey)
-      }, [menu, renaming, confirmState, picker.open, previewFile, selected, library.activeTab, deleteSelection, closePicker, immersive, toggleImmersive, exitImmersive, bookmarksOpen, docMenu, activePath, activeKind, docReady, imageFull, addBookmark])
+      }, [menu, renaming, confirmState, picker.open, previewFile, selected, library.activeTab, deleteSelection, closePicker, immersive, toggleImmersive, exitImmersive, bookmarksOpen, docMenu, activePath, activeKind, docReady, imageFull, imageEdit.open, imageEdit.confirm, imageEdit.saving, imageEdit.cropMode, requestCloseImageEditor, undoImageEdit, addBookmark])
 
       const chain = useMemo(() => folderChain(library.folders, currentFolder), [library.folders, currentFolder])
       const pathSegments = useMemo(() => {
@@ -4988,6 +5633,227 @@ body.dsd-immersive { overflow:hidden !important; }
         )
       }
 
+      const renderImageEditor = () => {
+        if (!imageEdit.open) return null
+        const name = (docReady && doc.name) || basename(activePath)
+        const ready = imageEdit.phase === 'ready'
+        const result = ready ? imageEditResultSize(imageEdit.naturalWidth, imageEdit.naturalHeight, imageEdit.ops) : { width: 0, height: 0 }
+        const availableWidth = Math.max(120, editViewport.width - 36)
+        const availableHeight = Math.max(120, editViewport.height - 36)
+        const fitScale = result.width > 0 && result.height > 0 ? Math.min(1, availableWidth / result.width, availableHeight / result.height) : 1
+        const displayWidth = Math.max(1, Math.round(result.width * fitScale))
+        const displayHeight = Math.max(1, Math.round(result.height * fitScale))
+        const crop = imageEdit.crop
+        const cropWidth = crop ? Math.round(crop.w * result.width) : 0
+        const cropHeight = crop ? Math.round(crop.h * result.height) : 0
+        const cropValid = Boolean(crop && cropWidth >= 8 && cropHeight >= 8)
+        const dirty = imageEdit.ops.length > 0
+        const busy = imageEdit.saving
+        const cropMode = imageEdit.cropMode
+        const tool = (iconName, label, onClick, options = {}) =>
+          h(
+            'button',
+            {
+              className: 'dsd-btn',
+              type: 'button',
+              'data-quiet': options.primary ? undefined : true,
+              'data-primary': options.primary ? true : undefined,
+              'data-active': options.active ? 'true' : 'false',
+              'aria-pressed': options.pressed === undefined ? undefined : options.pressed ? 'true' : 'false',
+              disabled: Boolean(options.disabled) || busy,
+              title: options.title || label,
+              'aria-label': options.title || label,
+              onClick,
+            },
+            icon(iconName, 14),
+            h('span', null, label),
+          )
+        return h(
+          'div',
+          { className: 'dsd-image-editor', ref: editDialogRef, tabIndex: -1, role: 'dialog', 'aria-modal': true, 'aria-label': t('edit.title') },
+          h(
+            'div',
+            { className: 'dsd-image-edit-head' },
+            icon('edit', 14),
+            h('strong', { className: 'dsd-image-edit-title' }, t('edit.title')),
+            h('span', { className: 'dsd-image-edit-name', title: activePath }, name),
+            h(
+              'button',
+              { className: 'dsd-btn', type: 'button', onClick: requestCloseImageEditor, disabled: busy },
+              h('span', null, t('edit.cancel')),
+            ),
+            h(
+              'button',
+              {
+                className: 'dsd-btn',
+                type: 'button',
+                'data-primary': true,
+                disabled: !dirty || busy || cropMode || !ready,
+                onClick: requestSaveImageEdit,
+              },
+              h('span', null, busy ? t('edit.saving') : t('edit.save')),
+            ),
+            h(
+              'button',
+              {
+                className: 'dsd-btn',
+                type: 'button',
+                'data-quiet': true,
+                onClick: requestCloseImageEditor,
+                disabled: busy,
+                title: t('action.close'),
+                'aria-label': t('action.close'),
+              },
+              icon('close', 14),
+            ),
+          ),
+          ready
+            ? h(
+                'div',
+                { className: 'dsd-image-edit-tools' },
+                tool('undo', t('edit.undo'), undoImageEdit, { disabled: !dirty || cropMode }),
+                tool('refresh', t('edit.reset'), resetImageEdit, { disabled: !dirty || cropMode }),
+                h('span', { className: 'dsd-image-edit-sep' }),
+                tool('rotate-left', t('edit.rotateLeft'), () => pushImageEditOp({ type: 'rotate', dir: -1 }), { disabled: cropMode }),
+                tool('rotate-right', t('edit.rotateRight'), () => pushImageEditOp({ type: 'rotate', dir: 1 }), { disabled: cropMode }),
+                tool('flip-h', t('edit.flipH'), () => pushImageEditOp({ type: 'flip', axis: 'h' }), { disabled: cropMode }),
+                tool('flip-v', t('edit.flipV'), () => pushImageEditOp({ type: 'flip', axis: 'v' }), { disabled: cropMode }),
+                h('span', { className: 'dsd-image-edit-sep' }),
+                tool('crop', cropMode ? t('edit.cropCancel') : t('edit.crop'), toggleImageCrop, {
+                  active: cropMode,
+                  pressed: cropMode,
+                }),
+                cropMode ? tool('check', t('edit.cropApply'), applyImageCrop, { primary: true, disabled: !cropValid }) : null,
+              )
+            : null,
+          h(
+            'div',
+            { className: 'dsd-image-edit-body' },
+            imageEdit.phase === 'error'
+              ? h(
+                  'div',
+                  { className: 'dsd-image-edit-status' },
+                  icon('image', 30),
+                  h('div', null, t('doc.editLoadFailed', { reason: imageEdit.error || 'unknown' })),
+                  h('button', { className: 'dsd-btn', type: 'button', onClick: requestCloseImageEditor }, h('span', null, t('edit.cancel'))),
+                )
+              : h(
+                  'div',
+                  { className: 'dsd-image-edit-stage', ref: editStageRef },
+                  h(
+                    'div',
+                    {
+                      className: 'dsd-image-edit-canvas-wrap',
+                      style: { width: `${displayWidth}px`, height: `${displayHeight}px` },
+                    },
+                    h('canvas', {
+                      ref: editCanvasRef,
+                      className: 'dsd-image-edit-canvas',
+                      role: 'img',
+                      'aria-label': name,
+                    }),
+                    cropMode
+                      ? h(
+                          'div',
+                          {
+                            className: 'dsd-image-edit-crop',
+                            onPointerDown: onEditCropDown,
+                            onPointerMove: onEditCropMove,
+                            onPointerUp: onEditCropUp,
+                            onPointerCancel: onEditCropCancel,
+                          },
+                          crop && crop.w > 0 && crop.h > 0
+                            ? h(
+                                'div',
+                                {
+                                  className: 'dsd-image-edit-crop-box',
+                                  style: {
+                                    left: `${crop.x * 100}%`,
+                                    top: `${crop.y * 100}%`,
+                                    width: `${crop.w * 100}%`,
+                                    height: `${crop.h * 100}%`,
+                                  },
+                                },
+                                h(
+                                  'span',
+                                  { className: 'dsd-image-edit-crop-label' },
+                                  t('edit.cropSize', { width: Math.max(0, cropWidth), height: Math.max(0, cropHeight) }),
+                                ),
+                              )
+                            : null,
+                        )
+                      : null,
+                  ),
+                ),
+          ),
+          h(
+            'div',
+            { className: 'dsd-image-edit-foot' },
+            imageEdit.saveError ? h('div', { className: 'dsd-image-edit-error' }, t('edit.savingFailed', { reason: imageEdit.saveError })) : null,
+            h(
+              'div',
+              { className: 'dsd-image-edit-hint' },
+              cropMode
+                ? crop && cropValid
+                  ? `${t('edit.cropHint')} · ${t('edit.cropSize', { width: cropWidth, height: cropHeight })}`
+                  : t('edit.cropHint')
+                : dirty
+                  ? t('edit.unsavedHint')
+                  : t('edit.introHint'),
+            ),
+          ),
+          imageEdit.confirm
+            ? h(
+                'div',
+                {
+                  className: 'dsd-modal',
+                  onPointerDown: (event) => {
+                    if (event.target === event.currentTarget) setImageEdit((previous) => ({ ...previous, confirm: null }))
+                  },
+                },
+                h(
+                  'div',
+                  { className: 'dsd-modal-card' },
+                  h(
+                    'h3',
+                    { className: 'dsd-modal-title' },
+                    imageEdit.confirm === 'close' ? t('edit.discardTitle') : t('edit.saveConfirmTitle'),
+                  ),
+                  h(
+                    'p',
+                    { className: 'dsd-modal-text' },
+                    imageEdit.confirm === 'close' ? t('edit.discardText') : t('edit.saveConfirmText', { name }),
+                  ),
+                  h(
+                    'div',
+                    { className: 'dsd-modal-actions' },
+                    h(
+                      'button',
+                      {
+                        className: 'dsd-btn',
+                        type: 'button',
+                        onClick: () => setImageEdit((previous) => ({ ...previous, confirm: null })),
+                      },
+                      h('span', null, imageEdit.confirm === 'close' ? t('edit.keepEditing') : t('edit.cancel')),
+                    ),
+                    imageEdit.confirm === 'close'
+                      ? h(
+                          'button',
+                          { className: 'dsd-btn', type: 'button', 'data-danger': true, onClick: discardImageEdit },
+                          h('span', null, t('edit.discard')),
+                        )
+                      : h(
+                          'button',
+                          { className: 'dsd-btn', type: 'button', 'data-primary': true, onClick: saveImageEdit, disabled: busy },
+                          h('span', null, busy ? t('edit.saving') : t('edit.confirmSave')),
+                        ),
+                  ),
+                ),
+              )
+            : null,
+        )
+      }
+
       const renderDoc = () => {
         if (!activeItem) return null
         const kind = activeKind || 'markdown'
@@ -5011,7 +5877,7 @@ body.dsd-immersive { overflow:hidden !important; }
             /* popup blocked */
           }
         }
-        const pathButton = (name, title, onClick, active, label, pressed) =>
+        const pathButton = (name, title, onClick, active, label, pressed, disabled) =>
           h(
             'button',
             {
@@ -5022,6 +5888,7 @@ body.dsd-immersive { overflow:hidden !important; }
               'aria-pressed': pressed === undefined ? undefined : pressed ? 'true' : 'false',
               title,
               'aria-label': title,
+              disabled: Boolean(disabled),
               onClick,
             },
             icon(name, 14),
@@ -5045,6 +5912,15 @@ body.dsd-immersive { overflow:hidden !important; }
           )
         if (kind === 'image') {
           const imageExternal = docReady && doc.external
+          const editExtension = fileExt(activePath)
+          const imageEditable = docReady && !imageExternal && EDITABLE_IMAGE_EXTENSIONS.has(editExtension)
+          const editTitle = !docReady
+            ? t('doc.edit')
+            : imageExternal
+              ? t('doc.editExternal')
+              : !EDITABLE_IMAGE_EXTENSIONS.has(editExtension)
+                ? t('doc.editUnsupported')
+                : t('doc.edit')
           const sizing = imageSizing(imageFit, imageScale)
           return h(
             'div',
@@ -5069,6 +5945,7 @@ body.dsd-immersive { overflow:hidden !important; }
                 pathButton('copy', t('action.copyPath'), () => copyText(activePath), false, t('bar.copy')),
                 pathButton('refresh', t('action.refreshContent'), reloadDoc, false, t('bar.reload')),
                 !imageExternal ? pathButton('download', t('doc.download'), download, false, t('bar.download')) : null,
+                pathButton('edit', editTitle, openImageEditor, false, t('bar.edit'), undefined, !imageEditable),
                 pathButton(
                   immersive ? 'collapse' : 'expand',
                   immersive ? t('immersive.exit') : t('immersive.enter'),
@@ -5685,6 +6562,7 @@ body.dsd-immersive { overflow:hidden !important; }
         ),
         activePath && activeItem ? renderDoc() : renderHome(),
         imageFull && activePath && activeKind === 'image' && docReady ? renderImageFull() : null,
+        imageEdit.open ? renderImageEditor() : null,
         immersive
           ? h(
               'button',
